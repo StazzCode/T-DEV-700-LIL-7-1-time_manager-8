@@ -1,0 +1,29 @@
+import type { RouteObject } from 'react-router-dom'
+import { RequireAuth, RequireRole } from './auth/guards'
+import { Layout } from './components/Layout'
+import { DashboardPage } from './pages/DashboardPage'
+import { ForbiddenPage } from './pages/ForbiddenPage'
+import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { UsersPage } from './pages/UsersPage'
+
+export const routes: RouteObject[] = [
+  {
+    element: <Layout />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: '/', element: <DashboardPage /> },
+          {
+            element: <RequireRole allow="manager" />,
+            children: [{ path: '/users', element: <UsersPage /> }],
+          },
+        ],
+      },
+      { path: '/403', element: <ForbiddenPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]

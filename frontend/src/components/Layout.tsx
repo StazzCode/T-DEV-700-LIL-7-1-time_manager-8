@@ -1,0 +1,44 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
+import { ApiStatus } from './ApiStatus'
+
+export function Layout() {
+  const { user, role, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function onLogout() {
+    await logout()
+    navigate('/login')
+  }
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Aller au contenu
+      </a>
+      <header className="app-header">
+        <span className="brand">Time Manager</span>
+        {user && (
+          <>
+            <nav aria-label="Navigation principale">
+              <NavLink to="/" end>
+                Tableau de bord
+              </NavLink>
+              {role === 'manager' && <NavLink to="/users">Utilisateurs</NavLink>}
+            </nav>
+            <span className="user">{user.name}</span>
+            <button type="button" className="btn btn--secondary" onClick={onLogout}>
+              Se déconnecter
+            </button>
+          </>
+        )}
+      </header>
+      <main id="main" tabIndex={-1} className="app-main">
+        <Outlet />
+      </main>
+      <footer className="app-footer">
+        <ApiStatus />
+      </footer>
+    </>
+  )
+}
