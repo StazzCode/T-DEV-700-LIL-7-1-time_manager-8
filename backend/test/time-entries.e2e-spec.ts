@@ -53,12 +53,15 @@ describe('time entries (e2e)', () => {
     cookie = res.get('Set-Cookie')!;
   });
 
+  // The tests below run in order and share the user's sessions.
   afterAll(async () => {
-    await db.orm.public.TimeEntry.where((e) =>
-      e.userId.eq(userId),
-    ).deleteAndCount();
-    await db.orm.public.User.where({ id: userId }).deleteAndCount();
-    await app.close();
+    if (userId) {
+      await db.orm.public.TimeEntry.where((e) =>
+        e.userId.eq(userId),
+      ).deleteAndCount();
+      await db.orm.public.User.where({ id: userId }).deleteAndCount();
+    }
+    await app?.close();
     await db.close();
   });
 

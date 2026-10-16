@@ -37,8 +37,10 @@ export class TimeEntriesController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('pageSize', new DefaultValuePipe(20), ParseIntPipe) pageSize: number,
   ) {
-    if (page < 1 || pageSize < 1 || pageSize > 100) {
-      throw new BadRequestException('page >= 1 et pageSize entre 1 et 100.');
+    if (page < 1 || page > 100_000 || pageSize < 1 || pageSize > 100) {
+      throw new BadRequestException(
+        'page entre 1 et 100000, pageSize entre 1 et 100.',
+      );
     }
     return this.timeEntries.history(session.user.id, page, pageSize);
   }
