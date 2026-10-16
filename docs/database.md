@@ -115,6 +115,8 @@ CREATE INDEX time_entries_user_clock_in ON time_entries (user_id, clock_in DESC)
 CREATE INDEX team_members_user ON team_members (user_id);
 ```
 
+Déjà déclarés dans `contract.prisma` : `one_open_entry_per_user`, `time_entries_order` et l'index `(userId, clockIn)` sur `TimeEntry`. La contrainte `EXCLUDE` (R-08) arrive avec les corrections de pointage : avant elles, chaque pointage prend l'heure du serveur et ne peut pas chevaucher le précédent.
+
 La base ne vérifie pas que `teams.manager_id` désigne un utilisateur de rôle `manager` : ce contrôle est fait dans le service teams.
 
 ## Connexion à Neon

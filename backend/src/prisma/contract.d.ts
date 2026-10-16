@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'035a7af74e63d9fdf0f1e48dd6cccbeb7f9b81e0935b76d37743f46dbe111898'>;
+  StorageHashBase<'f85b522115affd3f7f85d86ca698a72a3633894e0e3ca329f1f44ec5a5cc2095'>;
 export type ExecutionHash =
   ExecutionHashBase<'193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58'>;
 export type ProfileHash =
@@ -1382,10 +1382,17 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'TimeEntry_userId_idx_a489d58a';
-                  readonly prefix: 'TimeEntry_userId_idx';
-                  readonly columns: readonly ['userId'];
+                  readonly name: 'TimeEntry_userId_clockIn_idx_5be8fbd4';
+                  readonly prefix: 'TimeEntry_userId_clockIn_idx';
+                  readonly columns: readonly ['userId', 'clockIn'];
                   readonly unique: false;
+                },
+                {
+                  readonly name: 'one_open_entry_per_user_c944e734';
+                  readonly prefix: 'one_open_entry_per_user';
+                  readonly columns: readonly ['userId'];
+                  readonly where: '("clockOut" IS NULL)';
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
