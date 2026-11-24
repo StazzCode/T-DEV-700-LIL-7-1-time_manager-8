@@ -1,0 +1,175 @@
+// use prisma-8
+
+// Prisma 8 Data Contract for Time Manager
+
+enum UserRole {
+  employee
+  manager
+}
+
+enum EntrySource {
+  web
+  mobile
+  device
+  correction
+}
+
+enum CorrectionStatus {
+  pending
+  approved
+  rejected
+}
+
+model User {
+  id            String      @id @default(uuid())
+  email         String      @unique
+  emailVerified Boolean     @default(false)
+  name          String
+  image         String?
+  firstName     String
+  lastName      String
+  phone         String?
+  role          UserRole    @default(employee)
+  weeklyHours   Float       @default(35.0)
+  activatedAt   TimestamptzString?
+  deletedAt     TimestamptzString?
+  createdAt     TimestamptzString @default(now())
+  updatedAt     temporal.updatedAtString()
+
+  // Relations
+  managedTeams        Team[]              @relation("TeamManager")
+  teamMemberships     TeamMember[]
+  timeEntries         TimeEntry[]
+  workSchedules       WorkSchedule[]
+  sessions            Session[]
+  accounts            Account[]
+  requestedCorrections CorrectionRequest[] @relation("CorrectionRequester")
+  reviewedCorrections  CorrectionRequest[] @relation("CorrectionReviewer")
+  auditLogs           AuditLog[]
+}
+
+model Team {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  description String?
+  managerId   String
+  manager     User         @relation("TeamManager", fields: [managerId], references: [id])
+  createdAt   TimestamptzString @default(now())
+  updatedAt   temporal.updatedAtString()
+
+  members     TeamMember[]
+}
+
+model TeamMember {
+  teamId   String
+  userId   String
+  joinedAt TimestamptzString @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+}
+
+// Better Auth tables: field names follow its core schema, do not rename.
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt TimestamptzString
+  ipAddress String?
+  userAgent String?
+  createdAt TimestamptzString @default(now())
+  updatedAt TimestamptzString
+
+  @@index([userId])
+}
+
+// providerId "credential" holds the password hash, "microsoft" the Entra oid in accountId.
+model Account {
+  id                    String   @id
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  TimestamptzString?
+  refreshTokenExpiresAt TimestamptzString?
+  scope                 String?
+  password              String?
+  createdAt             TimestamptzString @default(now())
+  updatedAt             TimestamptzString
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+// Invitation and password reset tokens.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  TimestamptzString
+  createdAt  TimestamptzString @default(now())
+  updatedAt  TimestamptzString
+
+  @@index([identifier])
+}
+
+model WorkSchedule {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekday   Int
+  startTime String
+  endTime   String
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@unique([userId, weekday])
+}
+
+model TimeEntry {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  clockIn   TimestamptzString @default(now())
+  clockOut  TimestamptzString?
+  source    EntrySource @default(web)
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  correctionRequests CorrectionRequest[]
+}
+
+model CorrectionRequest {
+  id                 String           @id @default(uuid())
+  timeEntryId        String?
+  timeEntry          TimeEntry?       @relation(fields: [timeEntryId], references: [id], onDelete: Cascade)
+  requesterId        String
+  requester          User             @relation("CorrectionRequester", fields: [requesterId], references: [id])
+  requestedClockIn   TimestamptzString
+  requestedClockOut  TimestamptzString
+  reason             String
+  status             CorrectionStatus @default(pending)
+  reviewerId         String?
+  reviewer           User?            @relation("CorrectionReviewer", fields: [reviewerId], references: [id])
+  reviewComment      String?
+  reviewedAt         TimestamptzString?
+  createdAt          TimestamptzString @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  changes   String?
+  ip        String?
+  createdAt TimestamptzString @default(now())
+}
