@@ -1,36 +1,31 @@
-/* Tokens de design. Contrastes vérifiés sur fond clair : texte ≥ 4,5:1, composants ≥ 3:1. */
+/* Tokens de design : direction artistique « Harvest » (fond crème, cartes blanches, orange unique).
+   Contrastes mesurés sur le fond crème : texte ≥ 4,5:1, composants ≥ 3:1.
+   Le texte blanc sur orange échoue (3,2:1) : les boutons orange portent donc du texte encre (5,3:1). */
 :root {
-  --color-bg: #ffffff;
-  --color-surface: #f4f6fa;
-  --color-border: #8a93a6; /* 3,2:1 sur blanc : bordures de champs */
-  --color-border-soft: #d5dae3;
-  --color-text: #151a26; /* 17:1 */
-  --color-text-muted: #4a5266; /* 7,6:1 */
-  --color-primary: #1d4ed8; /* 6,7:1 sur blanc */
-  --color-primary-hover: #1e40af;
-  --color-on-primary: #ffffff;
-  --color-danger: #b00020; /* 7,3:1 */
-  --color-focus: #1d4ed8;
-  /* Charte du personnage (feuille de style Time Manager) */
-  --color-ink: #0f172a;
-  --color-orange: #ff8a00; /* texte --color-ink dessus : 7,6:1 */
-  --color-orange-light: #ff9a1f;
-  --color-yellow: #ffc83d;
-  --color-paper: #f8fafc;
+  /* Couleurs */
+  --color-bg: #fff8f1; /* canvas crème : fond de page */
+  --color-surface: #ffffff; /* cartes et champs */
+  --color-shadow-warm: #e3d6c5; /* ombres chaudes */
+  --color-border: #8e8b87; /* bordures de champs : 3,4:1 sur blanc */
+  --color-border-soft: #e3d6c5; /* séparateurs */
+  --color-text: #1d1e1c; /* 15,9:1 sur le crème */
+  --color-text-muted: #615f5c; /* 6,1:1 sur le crème */
+  --color-primary: #fa5d00; /* remplissage des boutons et états actifs, jamais de texte courant */
+  --color-primary-hover: #ff7a2e; /* plus clair : l'encre reste lisible */
+  --color-on-primary: #1d1e1c; /* 5,3:1 sur orange */
+  --color-link: #b43c00; /* liens : 5,6:1 sur le crème */
+  --color-danger: #b00020; /* 7,3:1 sur blanc */
+  --color-focus: #fa5d00; /* anneau de focus : 3,0:1 sur le crème */
+  --color-marigold: #fee3b5; /* lueur décorative, jamais porteuse d'information */
 
-  /* Néomorphisme (page de connexion) : relief par ombres claire + sombre sur un même fond.
-     Les ombres seules ne sont pas lisibles pour tout le monde : chaque champ garde donc une bordure
-     à 3,9:1 minimum et un anneau de focus noir. */
-  --neu-bg: #e6eaf1;
-  --neu-light: #ffffff;
-  --neu-shadow: #bcc4d4;
-  --neu-border: #6b7488; /* 3,9:1 sur --neu-bg */
-
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Typographie : MuotoWeb (DA Harvest) si installée, sinon une sans-serif système */
+  --font-sans: 'MuotoWeb', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text-base: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
+  --letter-spacing: 0.015em;
 
+  /* Espacements */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -38,8 +33,11 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
-  --radius: 0.5rem;
+  /* Formes : boutons et champs 16 px, cartes 20 px (signature de la DA) */
+  --radius: 1rem;
+  --radius-card: 1.25rem;
   --tap-target: 2.75rem; /* 44 px : cibles tactiles */
+  --shadow-card: 0 1px 4px rgb(29 30 28 / 0.12), 6px 4px 24px rgb(250 166 0 / 0.18);
 }
 
 *,
@@ -54,12 +52,19 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  letter-spacing: var(--letter-spacing);
   line-height: 1.5;
 }
 
 h1 {
   font-size: var(--text-xl);
+  font-weight: 600;
   margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--color-link);
+  font-weight: 500;
 }
 
 /* Le focus doit toujours rester visible. */
@@ -76,6 +81,7 @@ h1 {
   background: var(--color-primary);
   color: var(--color-on-primary);
   border-radius: var(--radius);
+  font-weight: 600;
   z-index: 10;
 }
 
