@@ -3,12 +3,6 @@
 
 export type RoleName = 'employee' | 'manager'
 
-/** Le profil applicatif, renvoyé par `GET /me` (pas encore implémenté côté backend). */
-export interface Me {
-  id: string
-  role: RoleName
-}
-
 // RFC 9457 (application/problem+json)
 export interface ProblemDetails {
   title?: string

@@ -1,30 +1,23 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, setUnauthorizedHandler } from '../api/client'
-import type { Me, RoleName } from '../api/types'
+import { setUnauthorizedHandler } from '../api/client'
+import type { RoleName } from '../api/types'
 import { AuthContext, AuthError, type AuthValue, type SessionUser } from './authContext'
 import { authClient } from './authClient'
-import { clearToken } from './token'
-
-// Neon Auth ne sait pas si quelqu'un est employé ou manager : ce rôle appartient à notre base.
-// `GET /me` n'existe pas encore côté backend ; en attendant, tout le monde est « employee »
-// (le moins de droits). Le jour où la route répond, rien d'autre ne change ici.
-async function loadRole(): Promise<RoleName> {
-  try {
-    const me = await api<Me>('/me')
-    return me.role === 'manager' ? 'manager' : 'employee'
-  } catch {
-    return 'employee'
-  }
-}
 
 interface RawUser {
   id: string
   name?: string | null
   email: string
+  role?: string | null
 }
 
-function toSessionUser(raw: RawUser): SessionUser {
-  return { id: raw.id, name: raw.name || raw.email, email: raw.email }
+// Le rôle appartient à notre base (colonne `role` de la table User) et arrive dans la session.
+// Toute valeur inconnue retombe sur « employee » : c'est le rôle qui a le moins de droits.
+function toSessionUser(raw: RawUser): { user: SessionUser; role: RoleName } {
+  return {
+    user: { id: raw.id, name: raw.name || raw.email, email: raw.email },
+    role: raw.role === 'manager' ? 'manager' : 'employee',
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -32,22 +25,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<RoleName>('employee')
   const [status, setStatus] = useState<AuthValue['status']>('loading')
 
-  // Au chargement : Neon Auth garde la session dans un cookie, on la relit.
+  const apply = useCallback((raw: RawUser | null) => {
+    if (!raw) {
+      setUser(null)
+      setRole('employee')
+      return
+    }
+    const next = toSessionUser(raw)
+    setUser(next.user)
+    setRole(next.role)
+  }, [])
+
+  // Au chargement : le cookie de session existe peut-être déjà, on demande au backend qui c'est.
   useEffect(() => {
     let ignore = false
     async function restore() {
       try {
-        const result = await authClient?.getSession()
-        const sessionUser = result?.data?.user
-        if (sessionUser && !ignore) {
-          const nextRole = await loadRole()
-          if (!ignore) {
-            setUser(toSessionUser(sessionUser))
-            setRole(nextRole)
-          }
-        }
+        const result = await authClient.getSession()
+        if (!ignore) apply(result.data?.user ?? null)
       } catch {
-        // pas de session à restaurer : on reste déconnecté
+        // backend injoignable : on reste déconnecté, la page de connexion s'affichera
       } finally {
         if (!ignore) setStatus('ready')
       }
@@ -56,38 +53,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       ignore = true
     }
-  }, [])
+  }, [apply])
 
-  // Le backend refuse même un token tout neuf : la session n'est plus valable.
+  // Le backend répond 401 à une requête : la session a expiré, on repasse en déconnecté.
   useEffect(() => {
-    setUnauthorizedHandler(() => {
-      clearToken()
-      setUser(null)
-    })
+    setUnauthorizedHandler(() => apply(null))
     return () => setUnauthorizedHandler(null)
-  }, [])
+  }, [apply])
 
-  const login = useCallback(async (email: string, password: string) => {
-    if (!authClient) throw new AuthError(0, 'not_configured')
-    const result = await authClient.signIn.email({ email, password })
-    if (result.error || !result.data?.user) {
-      throw new AuthError(result.error?.status ?? 0, result.error?.message ?? 'Connexion refusée')
-    }
-    clearToken()
-    const nextRole = await loadRole()
-    setUser(toSessionUser(result.data.user))
-    setRole(nextRole)
-  }, [])
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const result = await authClient.signIn.email({ email, password })
+      if (result.error || !result.data?.user) {
+        throw new AuthError(result.error?.status ?? 0, result.error?.message ?? 'Connexion refusée')
+      }
+      apply(result.data.user)
+    },
+    [apply],
+  )
 
   const logout = useCallback(async () => {
-    await authClient?.signOut().catch(() => undefined)
-    clearToken()
-    setUser(null)
-    setRole('employee')
-  }, [])
+    await authClient.signOut().catch(() => undefined)
+    apply(null)
+  }, [apply])
 
   const value = useMemo<AuthValue>(
-    () => ({ user, role, status, configured: authClient !== null, login, logout }),
+    () => ({ user, role, status, login, logout }),
     [user, role, status, login, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

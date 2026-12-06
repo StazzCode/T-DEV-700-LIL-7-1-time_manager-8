@@ -3,6 +3,7 @@ import { RequireAuth, RequireRole } from './auth/guards'
 import { Layout } from './components/Layout'
 import { DashboardPage } from './pages/DashboardPage'
 import { ForbiddenPage } from './pages/ForbiddenPage'
+import { HistoryPage } from './pages/HistoryPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { UsersPage } from './pages/UsersPage'
@@ -16,6 +17,7 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { path: '/', element: <DashboardPage /> },
+          { path: '/history', element: <HistoryPage /> },
           {
             element: <RequireRole allow="manager" />,
             children: [{ path: '/users', element: <UsersPage /> }],

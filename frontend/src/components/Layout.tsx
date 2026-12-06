@@ -24,6 +24,7 @@ export function Layout() {
               <NavLink to="/" end>
                 Tableau de bord
               </NavLink>
+              <NavLink to="/history">Historique</NavLink>
               {role === 'manager' && <NavLink to="/users">Utilisateurs</NavLink>}
             </nav>
             <span className="user">{user.name}</span>

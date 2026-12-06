@@ -11,6 +11,20 @@
   --color-on-primary: #ffffff;
   --color-danger: #b00020; /* 7,3:1 */
   --color-focus: #1d4ed8;
+  /* Charte du personnage (feuille de style Time Manager) */
+  --color-ink: #0f172a;
+  --color-orange: #ff8a00; /* texte --color-ink dessus : 7,6:1 */
+  --color-orange-light: #ff9a1f;
+  --color-yellow: #ffc83d;
+  --color-paper: #f8fafc;
+
+  /* Néomorphisme (page de connexion) : relief par ombres claire + sombre sur un même fond.
+     Les ombres seules ne sont pas lisibles pour tout le monde : chaque champ garde donc une bordure
+     à 3,9:1 minimum et un anneau de focus noir. */
+  --neu-bg: #e6eaf1;
+  --neu-light: #ffffff;
+  --neu-shadow: #bcc4d4;
+  --neu-border: #6b7488; /* 3,9:1 sur --neu-bg */
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text-base: 1rem;

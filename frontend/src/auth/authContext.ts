@@ -7,7 +7,7 @@ export interface SessionUser {
   email: string
 }
 
-/** Échec de connexion. `status` vient de Neon Auth (0 : pas de réponse, service injoignable). */
+/** Échec de connexion. `status` vient de Better Auth (0 : pas de réponse, service injoignable). */
 export class AuthError extends Error {
   status: number
 
@@ -19,12 +19,10 @@ export class AuthError extends Error {
 
 export interface AuthValue {
   user: SessionUser | null
-  /** Rôle applicatif, lu côté backend. « employee » tant que le backend ne le dit pas. */
+  /** Rôle applicatif, lu dans la session. « employee » par défaut (le moins de droits). */
   role: RoleName
   /** « loading » tant qu'on ne sait pas si une session existe déjà. */
   status: 'loading' | 'ready'
-  /** Faux quand VITE_NEON_AUTH_URL est absente : la connexion est alors impossible. */
-  configured: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
