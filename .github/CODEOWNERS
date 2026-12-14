@@ -1,0 +1,11 @@
+# La dernière règle qui correspond l'emporte.
+/backend/            @LePereFouras @MaxouCrn
+/frontend/           @macberteloot-source
+
+# DevOps
+/.github/            @StazzCode
+/proxy/              @StazzCode
+/docker-compose*.yml @StazzCode
+Dockerfile           @StazzCode
+Caddyfile            @StazzCode
+/backend/neon.ts     @StazzCode
