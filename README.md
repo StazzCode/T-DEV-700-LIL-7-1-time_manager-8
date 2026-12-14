@@ -95,8 +95,25 @@ git remote -v   # origin doit apparaître en fetch (org) et en push (org + miroi
 ## Production
 
 ```bash
-cp .env.example .env   # SITE_ADDRESS, DATABASE_URL (Neon `production`), secret et URL Better Auth
-docker compose -f docker-compose.prod.yml up --build -d
+cp .env.example .env   # IMAGE_TAG, SITE_ADDRESS, DATABASE_URL (Neon `production`), secret et URL Better Auth
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Le serveur n'a besoin que de `docker-compose.prod.yml`, `proxy/Caddyfile.prod` et `.env`. Il ne construit rien : la CI du miroir publie sur GHCR les images qu'elle a testées et scannées (`ghcr.io/stazzcode/time-manager-backend` et `-frontend`, en amd64).
+
+| Déclencheur sur le miroir | Tag des images |
+| --- | --- |
+| Push sur `main` | SHA complet du commit |
+| Tag Git `v1.2.3` | `v1.2.3` |
+
+- **Revenir en arrière** : remettre l'ancien `IMAGE_TAG`, puis `pull` et `up -d`. Le schéma de la base, lui, ne revient pas en arrière.
+- **Accès aux images** : un paquet GHCR est privé à sa création. Le passer en public (Package settings), ou lancer `docker login ghcr.io` sur le serveur avec un jeton limité à `read:packages`.
+- **Tester la prod en local** : construire les deux images avec le tag `local`, puis mettre `IMAGE_TAG=local`.
+
+```bash
+docker build --target prod -t ghcr.io/stazzcode/time-manager-backend:local ./backend
+docker build --target prod -t ghcr.io/stazzcode/time-manager-frontend:local ./frontend
 ```
 
 Seul le proxy est exposé (80 et 443). `SITE_ADDRESS=exemple.fr` active le HTTPS automatique, vide = HTTP seul. Le schéma n'est pas appliqué automatiquement en production.

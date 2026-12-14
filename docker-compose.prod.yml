@@ -1,3 +1,4 @@
+# Images publiées par la CI (job publish) : le serveur ne construit rien.
 # Pas de conteneur de base : la production utilise la branche Neon `production`.
 x-service: &service
   restart: unless-stopped
@@ -22,7 +23,7 @@ services:
 
   backend:
     <<: *service
-    build: { context: ./backend, target: prod }
+    image: ghcr.io/stazzcode/time-manager-backend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env}
     env_file: .env
     # Port seulement : toute route HTTP ouvre une connexion à la base (guard Better Auth)
     # et empêcherait Neon de se mettre en veille.
@@ -35,7 +36,7 @@ services:
 
   frontend:
     <<: *service
-    build: { context: ./frontend, target: prod }
+    image: ghcr.io/stazzcode/time-manager-frontend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env}
 
 volumes:
   caddy_data:
