@@ -1,0 +1,15 @@
+# SITE_ADDRESS=exemple.fr active le HTTPS automatique (Let's Encrypt). Par défaut : HTTP seul.
+{
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	encode gzip
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:3000
+	}
+	handle {
+		reverse_proxy frontend:8080
+	}
+}
