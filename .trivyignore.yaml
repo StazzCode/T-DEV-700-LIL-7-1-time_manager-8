@@ -1,0 +1,9 @@
+# Vulnérabilités du binaire Caddy : corrigées par une nouvelle version de Caddy, pas par nous.
+# À l'expiration, la CI échoue de nouveau : relancer le build, puis supprimer ou prolonger.
+vulnerabilities:
+  - id: CVE-2026-116591 # klauspost/compress
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15
+  - id: CVE-2026-78661 # golang.org/x/net/html
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15

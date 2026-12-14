@@ -1,13 +1,11 @@
-# Remplacer :80 par le nom de domaine pour activer le HTTPS automatique
-:80 {
+# Sert seulement le build statique, derrière le service proxy (proxy/Caddyfile.prod).
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
 	root * /srv
-	encode gzip
-	@api path /api /api/*
-	handle @api {
-		reverse_proxy backend:3000
-	}
-	handle {
-		try_files {path} /index.html
-		file_server
-	}
+	try_files {path} /index.html
+	file_server
 }

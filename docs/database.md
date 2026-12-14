@@ -1,6 +1,6 @@
 # Base de données
 
-PostgreSQL hébergé sur Neon. Les comptes, mots de passe et sessions sont gérés par Neon Auth : ils n'apparaissent pas dans ce schéma. La table `users` porte le profil métier et le lien vers le compte Neon Auth.
+PostgreSQL hébergé sur Neon en production, dans un conteneur en développement. Les mots de passe hachés, sessions et jetons sont gérés par Better Auth dans les tables `Account`, `Session` et `Verification` de la même base : elles n'apparaissent pas dans ce schéma. La table `users` porte à la fois le profil métier et l'identité utilisée par Better Auth.
 
 ## Modèle
 
@@ -18,7 +18,6 @@ erDiagram
 
   USERS {
     uuid id PK
-    text auth_user_id UK "compte Neon Auth"
     varchar email UK "minuscules"
     varchar first_name
     varchar last_name
@@ -121,7 +120,13 @@ La base ne vérifie pas que `teams.manager_id` désigne un utilisateur de rôle 
 
 | Variable | Usage |
 | --- | --- |
-| `DATABASE_URL` | URL poolée, utilisée par l'application |
-| `DATABASE_URL_DIRECT` | URL directe, utilisée pour les migrations |
+| `DATABASE_URL` | Lue par l'application et par le CLI Prisma. URL poolée pour l'application. |
 
-Les migrations ne passent pas par le pooler, d'où les deux URL.
+Les migrations ne passent pas par le pooler : pour les lancer, remplacer `DATABASE_URL` par l'URL directe le temps de la commande.
+
+```bash
+cd backend
+DATABASE_URL="$(neon connection-string develop --project-id small-moon-01415420)" npx prisma db verify
+```
+
+La branche `develop` est partagée. Ne pas y lancer `prisma db init` ou `db update` depuis une branche Git dont le contrat est en retard : la base serait re-signée avec l'ancien contrat, et `db verify` échouerait pour les autres. Compose ne lance `db init` que sur la base locale.

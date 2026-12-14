@@ -13,5 +13,6 @@ COPY . .
 RUN npm run build
 
 FROM caddy:2-alpine AS prod
+RUN apk upgrade --no-cache
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv
