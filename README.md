@@ -13,7 +13,12 @@ Base de données : PostgreSQL en conteneur en dev, [Neon](https://console.neon.t
 ```bash
 cp backend/.env.example backend/.env   # puis remplir BETTER_AUTH_SECRET (voir ci-dessous)
 docker compose up --build
-docker compose exec backend npm run seed   # données de démo
+```
+
+Puis, une fois le backend démarré, charger les données de démo depuis un second terminal :
+
+```bash
+docker compose exec backend npm run seed
 ```
 
 | Service  | URL                          |
