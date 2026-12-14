@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Manager — Suivi de projet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600&display=swap">
+<style>
+  :root {
+    --dark: #14213D;
+    --light: #F7F6F2;
+    --light2: #ECE8DF;
+    --card: #FBFAF7;
+    --line: #D6D1C4;
+    --accent: #B5541A;
+    --accent-soft: #F6E3D3;
+    --accent-deep: #8A3E12;
+    --accent-on-dark: #F2A65A;
+    --body: #4A5568;
+    --body-on-dark: #C9CFDB;
+    --heading: 'Space Grotesk', Arial, sans-serif;
+    --text: 'Inter', Arial, sans-serif;
+  }
+
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0D1628; }
+
+  /* Le canevas fait 1920 × 1080 et s'adapte à la taille de la fenêtre (voir fit() plus bas). */
+  .viewport { position: fixed; inset: 0; overflow: hidden; }
+  .stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; }
+
+  .slide {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    display: none; flex-direction: column; gap: 48px;
+    padding: 128px 128px 160px; box-sizing: border-box; overflow: hidden;
+    background: var(--light); color: var(--dark); font-family: var(--text);
+  }
+  .slide.active { display: flex; }
+  .slide.alt { background: var(--light2); }
+  .slide.dark { background: var(--dark); color: var(--light); }
+  .slide.cover { padding: 128px; }
+
+  h1, h2, h3 { font-family: var(--heading); color: var(--dark); margin: 0; }
+  h1 { font-size: 120px; font-weight: 700; line-height: 1.05; }
+  h2 { font-size: 64px; font-weight: 700; line-height: 1.1; }
+  h3 { font-size: 36px; font-weight: 600; line-height: 1.15; }
+  p { font-size: 28px; line-height: 1.4; color: var(--body); margin: 0; }
+
+  .dark h1, .dark h2, .dark h3 { color: var(--light); }
+  .dark p { color: var(--body-on-dark); }
+
+  .head { display: flex; flex-direction: column; gap: 16px; }
+  .eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+  .dark .eyebrow { color: var(--accent-on-dark); }
+  .lead { font-size: 36px; line-height: 1.3; }
+  .spacer { flex: 1; }
+
+  /* Couverture */
+  .cover-title { display: flex; flex-direction: column; gap: 24px; }
+  .team { display: flex; gap: 32px; }
+  .member { flex: 1; border-top: 4px solid var(--accent-on-dark); padding-top: 24px; display: flex; flex-direction: column; gap: 4px; }
+  .member .member-name { font-family: var(--heading); font-size: 44px; font-weight: 600; color: var(--light); line-height: 1.15; }
+  .member .member-role { font-size: 24px; color: var(--body-on-dark); }
+
+  /* Cartes */
+  .cards { display: flex; gap: 32px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .card { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 36px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .card .pill { font-size: 24px; font-weight: 600; color: var(--accent-deep); background: var(--accent-soft); padding: 6px 18px; border-radius: 40px; white-space: nowrap; }
+  .card .big { font-family: var(--heading); font-size: 120px; font-weight: 700; line-height: 1; color: var(--accent); }
+  .card .small { font-size: 24px; }
+
+  /* Schéma de fonctionnement */
+  .label { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--body); }
+  .flow-block { display: flex; flex-direction: column; gap: 20px; }
+  .flow { display: flex; align-items: center; gap: 16px; }
+  .node { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 24px 28px; display: flex; flex-direction: column; gap: 4px; }
+  .node.main { border-color: var(--accent); }
+  .node .node-t { font-family: var(--heading); font-size: 32px; font-weight: 600; color: var(--dark); line-height: 1.2; }
+  .node .node-s { font-size: 24px; }
+  .arrow { width: 56px; height: 28px; flex: none; color: var(--accent); }
+
+  /* Liste à cocher */
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px; }
+  .check { display: flex; align-items: center; gap: 16px; }
+  .check-icon { width: 36px; height: 36px; flex: none; color: var(--accent); }
+
+  /* Listes */
+  .list { margin: 0; padding-left: 36px; font-size: 28px; line-height: 1.4; color: var(--body); }
+  .list li { margin: 0 0 10px; }
+  .note { font-size: 28px; color: var(--dark); border-left: 6px solid var(--accent); padding-left: 24px; }
+
+  /* Tableau */
+  .todo { width: 100%; border-collapse: collapse; font-size: 28px; line-height: 1.4; color: var(--light); }
+  .todo th, .todo td { text-align: left; vertical-align: top; padding: 18px 24px 18px 0; border-bottom: 1px solid rgba(201, 207, 219, 0.25); }
+  .todo th { color: var(--accent-on-dark); font-weight: 600; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; }
+  .todo .topic { font-weight: 600; }
+
+  /* Pied de page */
+  .footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; justify-content: space-between; align-items: center; }
+  .footer p { font-size: 24px; color: var(--body); }
+  .dark .footer p { color: var(--body-on-dark); }
+
+  /* Notes de l'orateur : cachées dans la diapositive, affichées dans le panneau (touche N) */
+  .slide .notes { display: none; }
+
+  /* Animation d'arrivée */
+  .rise { animation: rise 500ms ease-out both; animation-delay: calc(var(--i, 0) * 120ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+
+  /* Barre de commandes */
+  .controls {
+    position: fixed; right: 16px; bottom: 16px; z-index: 10;
+    display: flex; align-items: center; gap: 4px; padding: 6px;
+    background: rgba(20, 33, 61, 0.88); border-radius: 12px;
+    font-family: var(--text); color: var(--light);
+    opacity: 0.35; transition: opacity 200ms;
+  }
+  .controls:hover, .controls:focus-within { opacity: 1; }
+  .controls button {
+    min-width: 40px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: transparent; color: inherit; font: inherit; font-size: 16px; cursor: pointer;
+  }
+  .controls button:hover { background: rgba(247, 246, 242, 0.12); }
+  .controls button:focus-visible { outline: 2px solid var(--accent-on-dark); outline-offset: 2px; }
+  .controls button:disabled { opacity: 0.35; cursor: default; }
+  .controls .counter { min-width: 64px; margin: 0; text-align: center; font-size: 16px; color: var(--light); font-variant-numeric: tabular-nums; }
+
+  .notes-panel {
+    position: fixed; left: 16px; right: 16px; bottom: 72px; z-index: 10;
+    max-height: 32vh; overflow: auto; padding: 16px 20px; border-radius: 12px;
+    background: rgba(20, 33, 61, 0.95); color: var(--light);
+    font-family: var(--text); font-size: 18px; line-height: 1.5;
+  }
+  .notes-panel[hidden] { display: none; }
+  .notes-panel strong { color: var(--accent-on-dark); }
+
+  /* Impression / PDF : une diapositive par page */
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { height: auto; overflow: visible; background: none; }
+    .viewport { position: static; overflow: visible; }
+    .stage { position: static; transform: none !important; height: auto; }
+    .slide { display: flex !important; position: relative; break-after: page; }
+    .rise { animation: none; }
+    .controls, .notes-panel { display: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport">
+<main class="stage" id="stage">
+
+<!-- 1 · Couverture -->
+<section class="slide dark cover" aria-label="Diapositive 1 : couverture">
+  <p class="eyebrow rise">T-DEV-700 · Suivi de projet</p>
+  <div class="cover-title rise" style="--i:1">
+    <h1>Time Manager</h1>
+    <p class="lead">L’application de pointage de Trinity Market — point d’étape, décembre 2026</p>
+  </div>
+  <div class="spacer"></div>
+  <div class="team rise" style="--i:2">
+    <div class="member"><p class="member-name">Youssef</p><p class="member-role">Back-end</p></div>
+    <div class="member"><p class="member-name">Kellian</p><p class="member-role">Back-end · DevOps</p></div>
+    <div class="member"><p class="member-name">Maxime</p><p class="member-role">Back-end</p></div>
+    <div class="member"><p class="member-name">Maxence</p><p class="member-role">Front-end</p></div>
+  </div>
+  <aside class="notes">Bonjour. Nous présentons l’avancement de Time Manager, l’application de pointage demandée par Trinity Market. Nous sommes quatre : trois personnes sur le serveur (Youssef, Kellian, Maxime) et une sur le site (Maxence).</aside>
+</section>
+
+<!-- 2 · Le projet -->
+<section class="slide" aria-label="Diapositive 2 : le projet">
+  <div class="head rise"><p class="eyebrow">Le projet</p><h2>Pointer ses heures, gérer ses équipes</h2></div>
+  <div class="cards rise" style="--i:1">
+    <div class="card"><h3>Employé</h3><p>Pointe son arrivée et son départ, puis consulte ses heures du jour et de la semaine.</p></div>
+    <div class="card"><h3>Manager</h3><p>Gère ses équipes et suit des indicateurs : ponctualité, heures supplémentaires, respect du Code du travail.</p></div>
+  </div>
+  <div class="flow-block rise" style="--i:2">
+    <p class="label">Comment c’est construit</p>
+    <div class="flow">
+      <div class="node"><p class="node-t">Navigateur</p><p class="node-s">l’utilisateur</p></div>
+      <svg class="arrow" viewBox="0 0 56 28" aria-hidden="true"><path d="M0 9h34V0l22 14-22 14v-9H0z" fill="currentColor"/></svg>
+      <div class="node"><p class="node-t">Site</p><p class="node-s">React</p></div>
+      <svg class="arrow" viewBox="0 0 56 28" aria-hidden="true"><path d="M0 9h34V0l22 14-22 14v-9H0z" fill="currentColor"/></svg>
+      <div class="node main"><p class="node-t">Serveur</p><p class="node-s">NestJS · toute la logique</p></div>
+      <svg class="arrow" viewBox="0 0 56 28" aria-hidden="true"><path d="M0 9h34V0l22 14-22 14v-9H0z" fill="currentColor"/></svg>
+      <div class="node"><p class="node-t">Base de données</p><p class="node-s">PostgreSQL sur Neon</p></div>
+    </div>
+  </div>
+  <div class="footer"><p>Back-end : Youssef, Kellian, Maxime · Front-end : Maxence</p><p>2 / 6</p></div>
+  <aside class="notes">Le client, Trinity Market, a 600 salariés et un suivi des heures devenu chaotique. Notre application permet aux employés de pointer et de voir leurs heures, et aux managers de gérer leurs équipes et de suivre des indicateurs. Toute la logique est dans le serveur : le site ne fait qu’afficher et envoyer des demandes au serveur. La base de données est hébergée en ligne chez Neon.</aside>
+</section>
+
+<!-- 3 · L'équipe -->
+<section class="slide alt" aria-label="Diapositive 3 : qui fait quoi">
+  <div class="head rise"><p class="eyebrow">L’équipe</p><h2>Qui fait quoi</h2></div>
+  <div class="grid2 rise" style="--i:1">
+    <div class="card"><div class="card-top"><h3>Youssef</h3><p class="pill">Back-end</p></div><p>Modèle de la base de données (utilisateurs, équipes, pointages, corrections, journal) et modules Utilisateurs et Équipes.</p></div>
+    <div class="card"><div class="card-top"><h3>Kellian</h3><p class="pill">Back-end · DevOps</p></div><p>Docker, vérification automatique sur GitHub, base Neon, connexion par email et mot de passe.</p></div>
+    <div class="card"><div class="card-top"><h3>Maxime</h3><p class="pill">Back-end</p></div><p>Règles de calcul des heures, pointage arrivée / départ, données de démo, documentation.</p></div>
+    <div class="card"><div class="card-top"><h3>Maxence</h3><p class="pill">Front-end</p></div><p>Le site : connexion, bouton de pointage, historique, pages protégées selon le rôle.</p></div>
+  </div>
+  <div class="footer"><p>Back-end : Youssef, Kellian, Maxime · Front-end : Maxence</p><p>3 / 6</p></div>
+  <aside class="notes">Youssef : j’ai conçu le modèle de la base de données, c’est-à-dire toutes les tables et leurs liens, et le squelette des modules Utilisateurs et Équipes. Kellian a mis en place Docker, la vérification automatique sur GitHub, la base Neon et la connexion. Maxime a écrit les règles de calcul des heures et le pointage. Maxence a construit le site.</aside>
+</section>
+
+<!-- 4 · Ce qui fonctionne -->
+<section class="slide" aria-label="Diapositive 4 : ce qui fonctionne déjà">
+  <div class="head rise"><p class="eyebrow">Où on en est</p><h2>Ce qui fonctionne déjà</h2></div>
+  <div class="cards rise" style="--i:1">
+    <div class="card"><p class="big">78</p><p>tests automatiques réussis</p><p class="small">39 côté serveur, 39 côté site</p></div>
+    <div class="card"><p class="big">2 / 2</p><p>constructions réussies</p><p class="small">le serveur et le site</p></div>
+    <div class="card"><p class="big">0</p><p>conflit pour fusionner</p><p class="small">les deux branches en attente</p></div>
+  </div>
+  <div class="checks rise" style="--i:2">
+    <div class="check"><svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Connexion par email et mot de passe</p></div>
+    <div class="check"><svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Pointage sans double session possible</p></div>
+    <div class="check"><svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Historique des pointages</p></div>
+    <div class="check"><svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Calcul des heures et des indicateurs</p></div>
+    <div class="check"><svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Docker et vérification automatique</p></div>
+    <div class="check"><svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Données de démo : 2 équipes, 22 personnes</p></div>
+  </div>
+  <div class="footer"><p>Back-end : Youssef, Kellian, Maxime · Front-end : Maxence</p><p>4 / 6</p></div>
+  <aside class="notes">Les fondations sont solides. 78 tests automatiques passent. Les calculs respectent le fuseau de Paris, les changements d’heure et le Code du travail : 10 heures par jour, 48 heures par semaine, 11 heures de repos. Le serveur et le site se construisent sans erreur. Le pointage et le site sont sur des branches à part, qui peuvent être fusionnées sans conflit.</aside>
+</section>
+
+<!-- 5 · Le site -->
+<section class="slide alt" aria-label="Diapositive 5 : le site">
+  <div class="head rise"><p class="eyebrow">Le front-end</p><h2>Le site est construit et visible</h2></div>
+  <div class="cards rise" style="--i:1">
+    <div class="card"><div class="card-top"><h3>Prêt</h3><p class="pill">5 éléments</p></div>
+      <ul class="list">
+        <li>Connexion avec messages d’erreur clairs</li>
+        <li>Bouton de pointage et chronomètre</li>
+        <li>Historique des pointages</li>
+        <li>Pages protégées selon le rôle</li>
+        <li>Accessibilité : clavier, lecteur d’écran</li>
+      </ul>
+    </div>
+    <div class="card"><div class="card-top"><h3>À venir</h3><p class="pill">5 éléments</p></div>
+      <ul class="list">
+        <li>Page Utilisateurs (vide pour l’instant)</li>
+        <li>Pages Équipes et KPI (manager)</li>
+        <li>Page « Mon compte »</li>
+        <li>Bouton de connexion Microsoft</li>
+        <li>Vue manager d’un employé</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note rise" style="--i:2">39 tests réussis, construction sans erreur, page de connexion visible en local. Le site est sur sa propre branche, pas encore fusionnée.</p>
+  <div class="footer"><p>Back-end : Youssef, Kellian, Maxime · Front-end : Maxence</p><p>5 / 6</p></div>
+  <aside class="notes">Le site a été vérifié : 39 tests passent et il se construit sans erreur. En local, la page de connexion s’affiche. Pour aller plus loin il faut que le serveur tourne avec la base de données. Une fois connecté, on voit le tableau de bord avec le bouton de pointage, le chronomètre et l’historique. Il reste les pages pour les managers : utilisateurs, équipes, indicateurs, et la page Mon compte.</aside>
+</section>
+
+<!-- 6 · Ce qui reste à faire -->
+<section class="slide dark" aria-label="Diapositive 6 : ce qui reste à faire">
+  <div class="head rise"><p class="eyebrow">Prochaines étapes</p><h2>Ce qui reste à faire</h2></div>
+  <table class="todo rise" style="--i:1">
+    <thead><tr><th scope="col" style="width:24%">Sujet</th><th scope="col">Ce qui manque</th></tr></thead>
+    <tbody>
+      <tr><td class="topic">Fusion</td><td>Ajouter le pointage et le site à la branche commune</td></tr>
+      <tr><td class="topic">Serveur</td><td>Relier Utilisateurs et Équipes à la base (Youssef), indicateurs, connexion Microsoft, mot de passe</td></tr>
+      <tr><td class="topic">Docker</td><td>Base de données et « reverse proxy » en services séparés</td></tr>
+      <tr><td class="topic">Vérification</td><td>Contrôle de sécurité et rapport de couverture des tests</td></tr>
+      <tr><td class="topic">Site</td><td>Pages Utilisateurs, Équipes, KPI et Mon compte</td></tr>
+      <tr><td class="topic">Documentation</td><td>Passer de Neon Auth à Better Auth, ajouter « Comment contribuer »</td></tr>
+    </tbody>
+  </table>
+  <div class="footer"><p>Back-end : Youssef, Kellian, Maxime · Front-end : Maxence</p><p>6 / 6</p></div>
+  <aside class="notes">Première priorité : fusionner le pointage et le site dans la branche commune, c’est sans conflit. Côté serveur, je relie maintenant les modules Utilisateurs et Équipes à la vraie base de données : aujourd’hui ils renvoient des réponses d’exemple. Il faut aussi les adresses pour les indicateurs, la connexion Microsoft demandée par le sujet et la gestion du mot de passe. Le sujet demande aussi une base de données et un reverse proxy, c’est-à-dire une porte d’entrée unique, comme services séparés dans Docker. Enfin, la vérification automatique doit ajouter un contrôle de sécurité et un rapport de couverture des tests.</aside>
+</section>
+
+</main>
+</div>
+
+<div class="notes-panel" id="notes-panel" hidden>
+  <strong>Notes :</strong> <span id="notes-text"></span>
+</div>
+
+<nav class="controls" aria-label="Navigation de la présentation">
+  <button type="button" id="prev" aria-label="Diapositive précédente">←</button>
+  <p class="counter" id="counter" aria-live="polite">1 / 6</p>
+  <button type="button" id="next" aria-label="Diapositive suivante">→</button>
+  <button type="button" id="toggle-notes" aria-pressed="false" title="Notes (touche N)">Notes</button>
+  <button type="button" id="toggle-fullscreen" title="Plein écran (touche F)">Plein écran</button>
+</nav>
+
+<script>
+  // Navigation : flèches, Espace, Page précédente/suivante, Début/Fin, N (notes), F (plein écran).
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const stage = document.getElementById('stage');
+  const counter = document.getElementById('counter');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const notesPanel = document.getElementById('notes-panel');
+  const notesText = document.getElementById('notes-text');
+  const notesBtn = document.getElementById('toggle-notes');
+  const fullscreenBtn = document.getElementById('toggle-fullscreen');
+  let current = 0;
+
+  function fit() {
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+
+  function show(index) {
+    current = Math.max(0, Math.min(slides.length - 1, index));
+    slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === slides.length - 1;
+    const notes = slides[current].querySelector('.notes');
+    notesText.textContent = notes ? notes.textContent.trim() : '';
+    history.replaceState(null, '', `#${current + 1}`);
+  }
+
+  function slideFromHash() {
+    const n = parseInt(location.hash.slice(1), 10);
+    return Number.isInteger(n) ? n - 1 : 0;
+  }
+
+  function toggleNotes() {
+    notesPanel.hidden = !notesPanel.hidden;
+    notesBtn.setAttribute('aria-pressed', String(!notesPanel.hidden));
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  notesBtn.addEventListener('click', toggleNotes);
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+
+  document.addEventListener('keydown', (event) => {
+    // Sur un bouton, Espace et Entrée cliquent déjà : on ne double pas l'action.
+    if (event.target instanceof HTMLButtonElement && (event.key === ' ' || event.key === 'Enter')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    switch (event.key) {
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ':
+        show(current + 1); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+        show(current - 1); break;
+      case 'Home': show(0); break;
+      case 'End': show(slides.length - 1); break;
+      case 'n': case 'N': toggleNotes(); break;
+      case 'f': case 'F': toggleFullscreen(); break;
+      default: return;
+    }
+    event.preventDefault();
+  });
+
+  // Balayage sur écran tactile.
+  let touchX = null;
+  document.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+    touchX = null;
+  });
+
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', () => show(slideFromHash()));
+  fit();
+  show(slideFromHash());
+</script>
+</body>
+</html>
