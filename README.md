@@ -125,6 +125,10 @@ Une fois ces images construites, `IMAGE_TAG=local scripts/smoke.sh` les démarre
 
 Seul le proxy est exposé (80 et 443). `SITE_ADDRESS=exemple.fr` active le HTTPS automatique, vide = HTTP seul. Le schéma n'est pas appliqué automatiquement en production.
 
+## Intégration continue
+
+Rôle de chaque job, niveaux de test, parties non testées et scénario de démonstration : [docs/ci.md](docs/ci.md).
+
 ## Contrôles de sécurité en CI
 
 | Contrôle | Portée | Exceptions |
