@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { violatesUnique } from '../prisma/errors.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService, type Orm } from '../prisma/prisma.service.js';
 import { TeamScopeService } from '../teams/team-scope.service.js';
 import { checkTimes, writeEntry } from '../time-entries/entry-writer.js';
 import { toSummary } from '../users/user.view.js';
@@ -50,10 +50,12 @@ export class CorrectionsService {
       clockOut: dto.requestedClockOut,
     });
     const timeEntryId = dto.timeEntryId ?? null;
+    const entry =
+      timeEntryId &&
+      (await this.prisma.orm.TimeEntry.first({ id: timeEntryId }));
     if (timeEntryId) {
-      const entry = await this.prisma.orm.TimeEntry.first({ id: timeEntryId });
       // Same answer for a missing entry and one of someone else.
-      if (entry?.userId !== requesterId) {
+      if (!entry || entry.userId !== requesterId) {
         throw new NotFoundException('Pointage introuvable.');
       }
     }
@@ -63,6 +65,8 @@ export class CorrectionsService {
         requesterId,
         requestedClockIn: iso(dto.requestedClockIn),
         requestedClockOut: iso(dto.requestedClockOut),
+        originalClockIn: entry ? iso(entry.clockIn) : null,
+        originalClockOut: entry ? isoOrNull(entry.clockOut) : null,
         reason: dto.reason,
       });
       return await this.detail(id);
@@ -82,12 +86,14 @@ export class CorrectionsService {
     // Nobody supervises themselves, so this also rules out one's own requests.
     await this.scope.assertSupervises(reviewerId, request.requesterId);
 
-    await this.prisma.transaction(async (orm, lockUser) => {
-      // The condition on the status lets a single decision through.
+    await this.prisma.transaction(async (orm, lockUsers) => {
+      await lockUsers(request.requesterId);
+      // One UPDATE with the condition on the status lets a single decision through.
+      // `.update()` would not: it picks the row first, then updates it by id.
       const decided = await orm.CorrectionRequest.where({
         id,
         status: 'pending',
-      }).update({
+      }).updateAndCount({
         status: dto.status,
         reviewerId,
         reviewComment: dto.reviewComment ?? null,
@@ -98,7 +104,12 @@ export class CorrectionsService {
       }
       if (dto.status === 'rejected') return;
 
-      const entry = await writeEntry(orm, lockUser, {
+      if (await correctedSince(orm, request)) {
+        throw new ConflictException(
+          'Ce pointage a été corrigé depuis la demande : refusez-la, la personne pourra en refaire une.',
+        );
+      }
+      const entry = await writeEntry(orm, lockUsers, {
         actorId: reviewerId,
         userId: request.requesterId,
         entryId: request.timeEntryId,
@@ -106,7 +117,7 @@ export class CorrectionsService {
         clockOut: request.requestedClockOut,
         reason: request.reason,
       });
-      await orm.CorrectionRequest.where({ id }).update({
+      await orm.CorrectionRequest.where({ id }).updateAndCount({
         timeEntryId: entry.id,
       });
     });
@@ -114,9 +125,9 @@ export class CorrectionsService {
   }
 
   private withDetails() {
-    return this.prisma.orm.CorrectionRequest.include('requester')
-      .include('reviewer')
-      .include('timeEntry');
+    return this.prisma.orm.CorrectionRequest.include('requester').include(
+      'reviewer',
+    );
   }
 
   private async detail(id: string) {
@@ -128,13 +139,32 @@ type Row = NonNullable<
   Awaited<ReturnType<ReturnType<CorrectionsService['withDetails']>['first']>>
 >;
 
+// True when a manager changed the entry after the request. The person clocking out of a
+// session they forgot to close does not count: it is what lets them start a new one.
+async function correctedSince(
+  orm: Orm,
+  {
+    timeEntryId,
+    originalClockIn,
+    originalClockOut,
+  }: Pick<Row, 'timeEntryId' | 'originalClockIn' | 'originalClockOut'>,
+) {
+  if (!timeEntryId || !originalClockIn) return false;
+  const entry = await orm.TimeEntry.first({ id: timeEntryId });
+  if (!entry) return false; // `writeEntry` answers 404.
+  if (iso(entry.clockIn) !== iso(originalClockIn)) return true;
+  return originalClockOut
+    ? isoOrNull(entry.clockOut) !== iso(originalClockOut)
+    : entry.source === 'correction';
+}
+
 function toApi(row: Row) {
   return {
     id: row.id,
     timeEntryId: row.timeEntryId,
     requester: toSummary(row.requester!),
-    currentClockIn: isoOrNull(row.timeEntry?.clockIn),
-    currentClockOut: isoOrNull(row.timeEntry?.clockOut),
+    currentClockIn: isoOrNull(row.originalClockIn),
+    currentClockOut: isoOrNull(row.originalClockOut),
     requestedClockIn: iso(row.requestedClockIn),
     requestedClockOut: iso(row.requestedClockOut),
     reason: row.reason,

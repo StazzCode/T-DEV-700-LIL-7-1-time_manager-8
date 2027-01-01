@@ -180,6 +180,7 @@ export class UsersService {
       await orm.Session.where({ userId: id }).deleteAndCount();
       await orm.Account.where({ userId: id }).deleteAndCount();
       await orm.TeamMember.where({ userId: id }).deleteAndCount();
+      await eraseReasons(orm, id);
       await this.log(orm, viewer, id, 'user.deleted');
       return { id, deletedAt };
     });
@@ -258,5 +259,24 @@ export class UsersService {
         "Cette personne dirige encore une équipe : confiez-la d'abord à un autre manager.",
       );
     }
+  }
+}
+
+// The hours are kept, not what the person wrote about them: it can tell about their life.
+async function eraseReasons(orm: Orm, userId: string) {
+  const requests = orm.CorrectionRequest.where({ requesterId: userId });
+  await requests.where({ status: 'pending' }).deleteAndCount();
+  await requests.updateAndCount({ reason: '', reviewComment: null });
+
+  const entries = await orm.TimeEntry.where({ userId }).select('id').all();
+  const events = await orm.AuditLog.where({ entity: 'TimeEntry' })
+    .where((a) => a.entityId.in(entries.map((e) => e.id)))
+    .all();
+  for (const { id, changes } of events) {
+    const details = JSON.parse(changes ?? '{}') as { reason?: string };
+    if (!details.reason) continue;
+    await orm.AuditLog.where({ id }).updateAndCount({
+      changes: JSON.stringify({ ...details, reason: null }),
+    });
   }
 }

@@ -269,6 +269,42 @@ describe('users (e2e)', () => {
       expect(detail.body.members).toEqual([]);
     });
 
+    it('erases what the person wrote, and keeps the hours', async () => {
+      const leaver = await t.person();
+      await t.team(manager, [leaver]);
+      const ask = (day: string) =>
+        t
+          .call('post', '/corrections', leaver)
+          .send({
+            requestedClockIn: `${day}T08:00:00Z`,
+            requestedClockOut: `${day}T12:00:00Z`,
+            reason: 'Rendez-vous à l’hôpital',
+          })
+          .expect(201);
+      const { body: done } = await ask('2026-03-02');
+      await t
+        .call('patch', `/corrections/${done.id}`, manager)
+        .send({ status: 'approved', reviewComment: 'Bon rétablissement' })
+        .expect(200);
+      const { body: pending } = await ask('2026-03-03');
+      await t.call('delete', `/users/${leaver.id}`, manager).expect(200);
+
+      const orm = db.orm.public;
+      const row = await orm.CorrectionRequest.first({ id: done.id });
+      expect(row).toMatchObject({ reason: '', reviewComment: null });
+      expect(await orm.CorrectionRequest.first({ id: pending.id })).toBeNull();
+      const log = await orm.AuditLog.where({
+        entityId: row!.timeEntryId!,
+      }).first();
+      expect(JSON.parse(log!.changes!)).toEqual({
+        after: {
+          clockIn: '2026-03-02T08:00:00.000Z',
+          clockOut: '2026-03-02T12:00:00.000Z',
+        },
+        reason: null,
+      });
+    });
+
     it('waits for the person to clock out', async () => {
       const person = await t.person();
       await t.team(manager, [person]);

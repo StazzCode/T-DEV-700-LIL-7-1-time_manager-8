@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'559eded4773b99cb8d3dfe814ec0615d3a53736a48a4ab4b313b817234221c57'>;
+  StorageHashBase<'e6aafd379424fee2de102e37e9f7f1419d824bded97929b87c6f565be2ae74b8'>;
 export type ExecutionHash =
   ExecutionHashBase<'193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58'>;
 export type ProfileHash =
@@ -278,6 +278,8 @@ export type FieldOutputTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly reason: CodecTypes['pg/text@1']['output'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -386,6 +388,8 @@ export type FieldInputTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly reason: CodecTypes['pg/text@1']['input'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -494,6 +498,8 @@ export type StorageColumnTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['output'] | null;
       readonly reason: CodecTypes['pg/text@1']['output'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -602,6 +608,8 @@ export type StorageColumnInputTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['input'] | null;
       readonly reason: CodecTypes['pg/text@1']['input'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -714,6 +722,8 @@ export namespace Models {
   export type public_CorrectionRequest = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     id: CodecTypes['pg/text@1']['output'];
+    originalClockIn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    originalClockOut: CodecTypes['pg/timestamptz-string@1']['output'] | null;
     reason: CodecTypes['pg/text@1']['output'];
     requestedClockIn: CodecTypes['pg/timestamptz-string@1']['output'];
     requestedClockOut: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -1037,6 +1047,16 @@ type ContractBase = Omit<
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                };
+                readonly originalClockIn: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly originalClockOut: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
                 };
                 readonly reason: {
                   readonly nativeType: 'text';
@@ -1853,6 +1873,20 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly originalClockIn: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly originalClockOut: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
               readonly reason: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1937,6 +1971,8 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly originalClockIn: { readonly column: 'originalClockIn' };
+                readonly originalClockOut: { readonly column: 'originalClockOut' };
                 readonly reason: { readonly column: 'reason' };
                 readonly requestedClockIn: { readonly column: 'requestedClockIn' };
                 readonly requestedClockOut: { readonly column: 'requestedClockOut' };
