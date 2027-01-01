@@ -1,4 +1,6 @@
-import { useId, useState } from 'react'
+// Dans un SVG, aucune balise HTML ne remplace ces rôles.
+/* oxlint-disable jsx-a11y/prefer-tag-over-role */
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { DailyTotal } from '../api/reports'
 import { formatMinutes } from '../lib/duration'
 import { formatFullDay, formatShortDay } from '../lib/paris'
@@ -26,12 +28,17 @@ interface Props {
   limit?: { minutes: number; label: string }
 }
 
-/** Heures par jour. Chaque barre se lit au survol, au clavier, et dans le tableau sous le graphique. */
+/**
+ * Heures par jour. Chaque barre se lit au survol, au clavier et dans le tableau sous le graphique.
+ * Au clavier, le graphique est un seul arrêt de tabulation : les flèches passent d'un jour à l'autre.
+ */
 export function DailyBars({ title, daily, limit }: Props) {
   const titleId = useId()
   // Une unité du dessin = un pixel : les textes gardent leur taille sur téléphone.
   const [plotRef, width] = useWidth<HTMLDivElement>(640)
   const [active, setActive] = useState<number | null>(null)
+  const [cursor, setCursor] = useState(0)
+  const days = useRef<(SVGRectElement | null)[]>([])
 
   const { top, ticks } = axis(Math.max(limit?.minutes ?? 0, ...daily.map((d) => d.minutes)))
   const plotWidth = width - PLOT.left - PLOT.right
@@ -42,6 +49,21 @@ export function DailyBars({ title, daily, limit }: Props) {
   const barWidth = Math.min(24, Math.max(2, band - 2))
   const labelEvery = Math.ceil(44 / band)
   const current = active === null ? undefined : daily[active]
+
+  const last = daily.length - 1
+  const tabStop = Math.min(cursor, last)
+
+  function onKeyDown(event: KeyboardEvent) {
+    const target = {
+      ArrowLeft: Math.max(0, tabStop - 1),
+      ArrowRight: Math.min(last, tabStop + 1),
+      Home: 0,
+      End: last,
+    }[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    days.current[target]?.focus()
+  }
 
   return (
     <figure className="chart" aria-labelledby={titleId}>
@@ -90,10 +112,17 @@ export function DailyBars({ title, daily, limit }: Props) {
                   height={plotHeight}
                   role="img"
                   aria-label={`${formatFullDay(date)} : ${formatMinutes(minutes)}`}
-                  tabIndex={0}
+                  ref={(element) => {
+                    days.current[index] = element
+                  }}
+                  tabIndex={index === tabStop ? 0 : -1}
+                  onKeyDown={onKeyDown}
                   onPointerEnter={() => setActive(index)}
                   onPointerLeave={() => setActive(null)}
-                  onFocus={() => setActive(index)}
+                  onFocus={() => {
+                    setActive(index)
+                    setCursor(index)
+                  }}
                   onBlur={() => setActive(null)}
                 />
               </g>

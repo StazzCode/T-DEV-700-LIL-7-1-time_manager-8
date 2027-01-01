@@ -15,12 +15,18 @@
 }
 
 .app-header nav {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-header nav ul {
   display: flex;
   flex-wrap: wrap;
-  min-width: 0;
-  gap: 0 var(--space-1);
-  flex: 1;
   justify-content: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .app-header nav a,
@@ -33,16 +39,12 @@
   white-space: nowrap;
 }
 
-.app-header > .user,
-.app-header > .btn {
+/* Déconnexion et menu : boutons discrets dans l'en-tête, pas de gros blocs à bordure épaisse. */
+.app-header .btn {
   flex: none;
-}
-
-/* Déconnexion : bouton discret dans l'en-tête, pas un gros bloc à bordure épaisse. */
-.app-header > .btn {
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-soft);
+  min-height: var(--tap-target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -51,8 +53,7 @@
   box-shadow: none;
 }
 
-.app-header > .btn:hover {
-  border-color: var(--color-border);
+.app-header .btn:hover {
   background: var(--color-bg);
 }
 
@@ -62,40 +63,70 @@
   text-underline-offset: 0.3em;
 }
 
-/* Téléphone : la navigation passe sur sa propre ligne, centrée, au lieu de s'éparpiller. */
-@media (max-width: 40rem) {
-  .app-header {
+/* Manager, écran moyen : ses sept liens ont leur propre ligne. */
+@media (min-width: 56rem) and (max-width: 84rem) {
+  .app-header[data-role='manager'] {
     flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
+    row-gap: 0;
+  }
+
+  .app-header[data-role='manager'] .brand {
+    margin-right: auto;
+  }
+
+  .app-header[data-role='manager'] nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* Petit écran : un bouton « Menu » ouvre les liens, le compte et la déconnexion. */
+@media (max-width: 55.99rem) {
+  .app-header {
+    padding: var(--space-2) var(--space-4);
   }
 
   .app-header nav {
-    order: 3;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    gap: 0;
-    justify-content: center;
+    text-align: right;
   }
 
-  .app-header nav a,
-  .app-header .user {
-    padding: 0 var(--space-2);
+  #menu {
+    position: fixed;
+    inset: 4rem var(--space-4) auto auto;
+    width: min(20rem, 100vw - 2 * var(--space-4));
+    max-height: calc(100dvh - 5rem);
+    margin: 0;
+    padding: var(--space-2);
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-card);
+    text-align: left;
   }
 
-  .app-header .brand {
-    font-size: 0.95rem;
+  .app-header nav ul {
+    display: grid;
+    justify-content: stretch;
   }
 
-  .app-header > .user {
-    margin-left: auto;
-    font-size: 0.9rem;
+  .app-header nav a {
+    display: flex;
   }
 
-  .app-header > .btn {
-    margin-left: 0;
+  .app-header nav a[aria-current='page'] {
+    border-radius: 0.75rem;
+    background: var(--color-bg);
   }
 
+  .menu-account {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border-soft);
+  }
 }
 
 .app-main {
@@ -152,6 +183,8 @@
 
 .field input,
 .field select {
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--tap-target);
   padding: 0 var(--space-3);
   border: 2px solid var(--color-border);
@@ -644,8 +677,9 @@ h1:has(+ .lead) {
   margin-bottom: var(--space-1);
 }
 
+/* Vide, il ne prend pas de place mais reste connu des lecteurs d'écran, qui annonceront le message. */
 .page-message:empty {
-  display: none;
+  position: absolute;
 }
 
 .resource {
@@ -767,6 +801,7 @@ h1:has(+ .lead) {
 /* ---------- Tableaux : empilés en fiches quand la place manque ---------- */
 .table {
   width: 100%;
+  overflow-wrap: normal;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -787,7 +822,7 @@ h1:has(+ .lead) {
   font-weight: 500;
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 44rem) {
   .table,
   .table tbody,
   .table tr,
@@ -1016,4 +1051,45 @@ search.filters .field {
   font-size: var(--text-lg);
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+/* Sous le titre d'une page, les actions suivent le texte ; à droite, elles sembleraient détachées sur téléphone. */
+.page-head .actions {
+  justify-content: flex-start;
+}
+
+/* ---------- Accessibilité ---------- */
+/* Un email ou un nom long passe à la ligne au lieu d'élargir la page (320 px de large, ou zoom à 400 %). */
+.app-main {
+  overflow-wrap: anywhere;
+}
+
+/* Liens des tableaux : une cible d'au moins 24 px de haut, sans grandir les lignes. */
+.table a {
+  display: inline-block;
+  padding-block: var(--space-1);
+}
+
+/* Focus posé par le code à l'arrivée sur une page : il se lit, il ne s'encadre pas. */
+.app-main:focus,
+.app-main h1:focus {
+  outline: none;
+}
+
+/* Contraste élevé (Windows) : les fonds disparaissent, les contours prennent le relais. */
+@media (forced-colors: active) {
+  .btn,
+  .badge,
+  .card {
+    border: 1px solid;
+  }
+
+  .chart__bar,
+  .chart__text {
+    fill: CanvasText;
+  }
+
+  .chart__bar[data-active='true'] {
+    fill: Highlight;
+  }
 }
