@@ -2,8 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ApiError } from '../api/client'
-import { sessionSchema, type SessionValues } from '../lib/sessionSchema'
-import { fromLocalInput, toLocalInput } from '../lib/paris'
+import { toLocalInput } from '../lib/paris'
+import { sessionSchema, toInstant, type SessionTimes, type SessionValues } from '../lib/sessionSchema'
 import { Dialog } from './Dialog'
 import { Field } from './Field'
 
@@ -18,7 +18,7 @@ interface Props {
   submitLabel: string
   intro?: string
   /** Horaires actuels, pour préremplir le formulaire. */
-  initial?: { clockIn: string; clockOut: string | null }
+  initial?: SessionTimes
   onSubmit: (input: SessionInput) => Promise<unknown>
   onClose: () => void
 }
@@ -31,7 +31,7 @@ export function CorrectionDialog({ title, submitLabel, intro, initial, onSubmit,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<SessionValues>({
-    resolver: zodResolver(sessionSchema),
+    resolver: zodResolver(sessionSchema(initial)),
     defaultValues: {
       clockIn: initial ? toLocalInput(initial.clockIn) : '',
       clockOut: initial?.clockOut ? toLocalInput(initial.clockOut) : '',
@@ -42,7 +42,11 @@ export function CorrectionDialog({ title, submitLabel, intro, initial, onSubmit,
   async function submit({ clockIn, clockOut, reason }: SessionValues) {
     setSubmitError('')
     try {
-      await onSubmit({ clockIn: fromLocalInput(clockIn), clockOut: fromLocalInput(clockOut), reason })
+      await onSubmit({
+        clockIn: toInstant(clockIn, initial?.clockIn),
+        clockOut: toInstant(clockOut, initial?.clockOut),
+        reason,
+      })
     } catch (error) {
       setSubmitError(error instanceof ApiError ? error.message : 'Envoi impossible, réessayez.')
     }
