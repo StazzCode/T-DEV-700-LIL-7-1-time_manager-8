@@ -19,6 +19,8 @@ flowchart LR
 
 Railway suit directement le miroir GitHub, sans workflow de déploiement ni jeton à stocker. Il attend que la CI du commit soit verte, puis ne redéploie que les services dont le dossier a changé. Si la construction ou le healthcheck échoue, l'ancienne version reste en ligne.
 
+Prérequis : le compte Railway doit être relié à GitHub, et l'application GitHub de Railway doit avoir accès au miroir. Sans cela, aucun push ne déclenche de déploiement.
+
 Seul `proxy` a un domaine public. Les services se mettent en veille après 5 à 10 minutes sans trafic : la première requête suivante prend quelques secondes.
 
 ## Modifier l'hébergement
