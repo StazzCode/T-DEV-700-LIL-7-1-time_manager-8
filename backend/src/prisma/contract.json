@@ -1632,6 +1632,11 @@
                   "expression": "\"status\" IN ('pending', 'approved', 'rejected')",
                   "name": "CorrectionRequest_status_check_19a2b525",
                   "prefix": "CorrectionRequest_status_check"
+                },
+                {
+                  "expression": "(status = 'pending') = (\"reviewerId\" IS NULL)",
+                  "name": "corrections_review_bb78522e",
+                  "prefix": "corrections_review"
                 }
               ],
               "columns": {
@@ -1777,9 +1782,10 @@
                   "columns": [
                     "timeEntryId"
                   ],
-                  "name": "CorrectionRequest_timeEntryId_idx_ab846a08",
-                  "prefix": "CorrectionRequest_timeEntryId_idx",
-                  "unique": false
+                  "name": "one_pending_correction_per_entry_2d67f1d1",
+                  "prefix": "one_pending_correction_per_entry",
+                  "unique": true,
+                  "where": "(status = 'pending')"
                 }
               ],
               "primaryKey": {
@@ -2451,7 +2457,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5e6a0a9ce3e359fe0c5ca4efdc624da04dd9f888373854c5fd99aaae47a8e8de"
+    "storageHash": "559eded4773b99cb8d3dfe814ec0615d3a53736a48a4ab4b313b817234221c57"
   },
   "execution": {
     "executionHash": "193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58",

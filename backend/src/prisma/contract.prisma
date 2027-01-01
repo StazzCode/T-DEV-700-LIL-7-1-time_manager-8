@@ -167,6 +167,10 @@ model CorrectionRequest {
   reviewComment      String?
   reviewedAt         TimestamptzString?
   createdAt          TimestamptzString @default(now())
+
+  // One request at a time per entry, even when two are sent together.
+  @@index([timeEntryId], unique: true, where: "(status = 'pending')", name: "one_pending_correction_per_entry")
+  @@check(expression: "(status = 'pending') = (\"reviewerId\" IS NULL)", name: "corrections_review")
 }
 
 model AuditLog {

@@ -115,7 +115,7 @@ CREATE INDEX time_entries_user_clock_in ON time_entries (user_id, clock_in DESC)
 CREATE INDEX team_members_user ON team_members (user_id);
 ```
 
-Déclarés dans `contract.prisma` : `one_open_entry_per_user`, `time_entries_order` et l'index `(userId, clockIn)` sur `TimeEntry`.
+Déclarés dans `contract.prisma` : `one_open_entry_per_user`, `time_entries_order` et l'index `(userId, clockIn)` sur `TimeEntry` ; `corrections_review` et `one_pending_correction_per_entry` (une seule demande en attente par pointage) sur `CorrectionRequest`.
 
 La contrainte `EXCLUDE` (R-08) n'est pas créée : le contrat Prisma 8 ne sait pas la décrire. Un pointage normal prend l'heure du serveur et ne peut pas chevaucher le précédent. Les seules écritures à horaires choisis (saisie et correction) passent par `src/time-entries/entry-writer.ts`, qui verrouille la ligne de l'utilisateur (`SELECT … FOR UPDATE`) avant de chercher un chevauchement. Un test e2e envoie plusieurs saisies identiques en même temps et vérifie qu'une seule passe.
 

@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'5e6a0a9ce3e359fe0c5ca4efdc624da04dd9f888373854c5fd99aaae47a8e8de'>;
+  StorageHashBase<'559eded4773b99cb8d3dfe814ec0615d3a53736a48a4ab4b313b817234221c57'>;
 export type ExecutionHash =
   ExecutionHashBase<'193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58'>;
 export type ProfileHash =
@@ -1104,10 +1104,11 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'CorrectionRequest_timeEntryId_idx_ab846a08';
-                  readonly prefix: 'CorrectionRequest_timeEntryId_idx';
+                  readonly name: 'one_pending_correction_per_entry_2d67f1d1';
+                  readonly prefix: 'one_pending_correction_per_entry';
                   readonly columns: readonly ['timeEntryId'];
-                  readonly unique: false;
+                  readonly where: "(status = 'pending')";
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
