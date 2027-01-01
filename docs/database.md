@@ -131,7 +131,7 @@ La base ne vérifie pas que `teams.manager_id` désigne un utilisateur de rôle 
    SELECT "userId", count(*) FROM "TimeEntry" WHERE "clockOut" IS NULL GROUP BY 1 HAVING count(*) > 1;
    ```
 
-2. Depuis `backend/`, avec l'URL **directe** : `npx prisma db update` affiche le plan, puis `npx prisma db update --confirm <base>` l'applique.
+2. Depuis `backend/`, avec l'URL **directe** : `npx prisma db update --dry-run` affiche le plan, puis `npx prisma db update --confirm <base>` l'applique.
 3. `npx prisma db verify` doit réussir.
 4. Commiter `migrations/app/refs/db.json` et le nouveau dossier de `migrations/snapshots/`. Ils décrivent l'état réel de la base partagée : ne pas les commiter avant l'étape 2.
 
