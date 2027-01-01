@@ -1,0 +1,109 @@
+/* Tokens de design : direction artistique « Harvest » (fond crème, cartes blanches, orange unique).
+   Contrastes mesurés sur le fond crème : texte ≥ 4,5:1, composants ≥ 3:1.
+   Le texte blanc sur orange échoue (3,2:1) : les boutons orange portent donc du texte encre (5,3:1). */
+:root {
+  /* Couleurs */
+  --color-bg: #fff8f1; /* canvas crème : fond de page */
+  --color-surface: #ffffff; /* cartes et champs */
+  --color-shadow-warm: #e3d6c5; /* ombres chaudes */
+  --color-border: #8e8b87; /* bordures de champs : 3,4:1 sur blanc */
+  --color-border-soft: #e3d6c5; /* séparateurs */
+  --color-text: #1d1e1c; /* 15,9:1 sur le crème */
+  --color-text-muted: #615f5c; /* 6,1:1 sur le crème */
+  --color-primary: #fa5d00; /* remplissage des boutons et états actifs, jamais de texte courant */
+  --color-primary-hover: #ff7a2e; /* plus clair : l'encre reste lisible */
+  --color-on-primary: #1d1e1c; /* 5,3:1 sur orange */
+  --color-link: #b43c00; /* liens : 5,6:1 sur le crème */
+  --color-danger: #b00020; /* 7,3:1 sur blanc */
+  --color-focus: #fa5d00; /* anneau de focus : 3,0:1 sur le crème */
+  --color-marigold: #fee3b5; /* lueur décorative, jamais porteuse d'information */
+
+  /* Typographie : MuotoWeb (DA Harvest) si installée, sinon une sans-serif système */
+  --font-sans: 'MuotoWeb', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --letter-spacing: 0.015em;
+
+  /* Espacements */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Formes : boutons et champs 16 px, cartes 20 px (signature de la DA) */
+  --radius: 1rem;
+  --radius-card: 1.25rem;
+  --tap-target: 2.75rem; /* 44 px : cibles tactiles */
+  --shadow-card: 0 1px 4px rgb(29 30 28 / 0.12), 6px 4px 24px rgb(250 166 0 / 0.18);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  letter-spacing: var(--letter-spacing);
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--color-link);
+  font-weight: 500;
+}
+
+/* Le focus doit toujours rester visible. */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -4rem;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--radius);
+  font-weight: 600;
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
