@@ -8,7 +8,7 @@ import { ResourceView } from '../components/ResourceView'
 import { SelectField } from '../components/SelectField'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../auth/useAuth'
-import { formatDay, formatRange } from '../lib/duration'
+import { formatDay, formatRange, formatTime } from '../lib/duration'
 import { fullName } from '../lib/person'
 import { useAction } from '../lib/useAction'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -143,6 +143,11 @@ export function ReviewPage() {
                         </div>
                       )}
                     </dl>
+                    {item.status === 'pending' && item.entryClockOut && item.entryClockOut !== item.currentClockOut && (
+                      <p className="notice">
+                        Depuis cette demande, le départ a été pointé à {formatTime(item.entryClockOut)}.
+                      </p>
+                    )}
                     {item.status === 'pending' && item.requester.id !== user?.id && (
                       <div className="actions">
                         <button
