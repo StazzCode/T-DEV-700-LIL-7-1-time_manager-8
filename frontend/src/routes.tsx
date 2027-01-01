@@ -7,8 +7,15 @@ import { ForbiddenPage } from './pages/ForbiddenPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyCorrectionsPage } from './pages/MyCorrectionsPage'
+import {
+  MemberPage,
+  ReviewPage,
+  TeamEntriesPage,
+  TeamPage,
+  TeamsPage,
+  UsersPage,
+} from './pages/managerPages'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { UsersPage } from './pages/UsersPage'
 
 export const routes: RouteObject[] = [
   {
@@ -24,7 +31,14 @@ export const routes: RouteObject[] = [
           { path: '/account', element: <AccountPage /> },
           {
             element: <RequireRole allow="manager" />,
-            children: [{ path: '/users', element: <UsersPage /> }],
+            children: [
+              { path: '/teams', element: <TeamsPage /> },
+              { path: '/teams/:id', element: <TeamPage /> },
+              { path: '/members/:id', element: <MemberPage /> },
+              { path: '/team-entries', element: <TeamEntriesPage /> },
+              { path: '/review', element: <ReviewPage /> },
+              { path: '/users', element: <UsersPage /> },
+            ],
           },
         ],
       },

@@ -5,7 +5,9 @@ import type { ApiProblem } from './types'
 export const API_BASE = '/api/v1'
 
 function readableMessage(status: number, problem: ApiProblem | null): string {
-  if (typeof problem?.message === 'string' && status < 500) return problem.message
+  // « Cannot GET /… » : réponse par défaut de NestJS quand la route n'existe pas.
+  const message = problem?.message
+  if (typeof message === 'string' && status < 500 && !message.startsWith('Cannot ')) return message
   if (status === 400) return 'Certaines valeurs sont invalides. Vérifiez votre saisie.'
   return 'Le service ne répond pas correctement. Réessayez dans un instant.'
 }

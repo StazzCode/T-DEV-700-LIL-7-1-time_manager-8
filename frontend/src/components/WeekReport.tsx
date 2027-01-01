@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getMyReport, type UserReport } from '../api/reports'
+import { getMyReport, type Period, type UserReport } from '../api/reports'
 import { formatGap, formatMinutes } from '../lib/duration'
 import { punctualityRate } from '../lib/kpi'
 import { addDays, formatDayMonth, parisDay, weekStart } from '../lib/paris'
@@ -22,17 +22,27 @@ function ContractStat({ report }: { report: UserReport }) {
   return <Stat label="Écart au contrat" value={formatGap(week.contractGapMinutes)} hint={hint} />
 }
 
-/** Mes heures, semaine par semaine. `refreshKey` change après un pointage pour relire les totaux. */
-export function WeekReport({ refreshKey = 0 }: { refreshKey?: number }) {
+interface Props {
+  title?: string
+  /** Par défaut, mes propres heures. */
+  load?: (period: Period) => Promise<UserReport>
+  /** Change après un pointage ou une correction, pour relire les totaux. */
+  refreshKey?: number
+}
+
+/** Heures d'une personne, semaine par semaine. */
+export function WeekReport({ title, load, refreshKey = 0 }: Props) {
   const [thisWeek] = useState(() => weekStart(parisDay(Date.now())))
   const [monday, setMonday] = useState(thisWeek)
   const sunday = addDays(monday, 6)
-  const resource = useResource(`report:${monday}:${refreshKey}`, () => getMyReport({ from: monday, to: sunday }))
+  const resource = useResource(`report:${monday}:${refreshKey}`, () =>
+    (load ?? getMyReport)({ from: monday, to: sunday }),
+  )
 
   return (
     <section className="card" aria-labelledby="week-title">
       <div className="card__head">
-        <h2 id="week-title">Ma semaine</h2>
+        <h2 id="week-title">{title ?? 'Ma semaine'}</h2>
         <div className="week-nav">
           <button
             type="button"
@@ -56,7 +66,7 @@ export function WeekReport({ refreshKey = 0 }: { refreshKey?: number }) {
           </button>
         </div>
       </div>
-      <ResourceView resource={resource} label="votre semaine">
+      <ResourceView resource={resource} label="la semaine">
         {(report) => (
           <>
             <dl className="stats">
@@ -73,7 +83,7 @@ export function WeekReport({ refreshKey = 0 }: { refreshKey?: number }) {
                 {report.suspiciousCount === 1
                   ? 'Une session de plus de 12 h n’est pas comptée.'
                   : `${report.suspiciousCount} sessions de plus de 12 h ne sont pas comptées.`}{' '}
-                Demandez une correction depuis l’historique.
+                {load ? 'Corrigez-la ou confirmez-la ci-dessous.' : 'Demandez une correction depuis l’historique.'}
               </p>
             )}
             <AlertList alerts={report.alerts} />

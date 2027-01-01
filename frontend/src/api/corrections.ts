@@ -38,3 +38,5 @@ export const listCorrections = (options: ListOptions = {}) =>
   api<Page<Correction>>(`/corrections${query({ ...options })}`)
 export const requestCorrection = (body: CorrectionInput) =>
   api<Correction>('/corrections', { method: 'POST', body })
+export const reviewCorrection = (id: string, body: { status: 'approved' | 'rejected'; reviewComment?: string }) =>
+  api<Correction>(`/corrections/${id}`, { method: 'PATCH', body })
