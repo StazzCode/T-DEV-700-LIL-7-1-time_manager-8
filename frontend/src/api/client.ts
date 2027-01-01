@@ -64,3 +64,13 @@ export async function api<T = void>(path: string, { method = 'GET', body }: Opti
   const isJson = (res.headers.get('Content-Type') ?? '').includes('json')
   return (isJson ? await res.json() : await res.text()) as T
 }
+
+/** Construit « ?a=1&b=2 » en laissant de côté les valeurs vides. */
+export function query(params: Record<string, string | number | undefined | null>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text && `?${text}`
+}

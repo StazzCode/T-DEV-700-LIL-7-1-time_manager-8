@@ -1,7 +1,5 @@
 import { api } from './client'
-
-// Formes renvoyées par le backend (backend/src/time-entries/time-entries.service.ts, branche feat/time-entries).
-// Provisoire : à remplacer par les types générés une fois le contrat exposé.
+import type { Page } from './types'
 
 export interface TimeEntry {
   id: string
@@ -20,10 +18,7 @@ export interface CurrentState {
   weekMinutes: number
 }
 
-export interface HistoryPage {
-  data: TimeEntry[]
-  meta: { page: number; pageSize: number; total: number }
-}
+export type HistoryPage = Page<TimeEntry>
 
 export const clockIn = () => api<TimeEntry>('/time-entries/clock-in', { method: 'POST' })
 export const clockOut = () => api<TimeEntry>('/time-entries/clock-out', { method: 'POST' })

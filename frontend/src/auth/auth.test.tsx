@@ -126,7 +126,8 @@ describe('connexion', () => {
     await submit('karim@example.com', 'motdepasse')
     expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Utilisateurs' })).not.toBeInTheDocument()
-    expect(screen.getByText('Rôle : employé')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('link', { name: /Mon compte/ }))
+    expect(await screen.findByText('Employé')).toBeInTheDocument()
   })
 })
 
