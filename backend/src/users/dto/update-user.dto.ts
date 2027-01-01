@@ -1,25 +1,41 @@
-import { IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { IfDefined, Trim } from '../../common/validation.js';
 
 export class UpdateUserDto {
-  @IsOptional()
+  @IfDefined()
+  @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   firstName?: string;
 
-  @IsOptional()
+  @IfDefined()
+  @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   lastName?: string;
 
   @IsOptional()
+  @Trim()
   @IsString()
-  phone?: string;
+  @MaxLength(30)
+  phone?: string | null;
 
-  @IsOptional()
+  @IfDefined()
   @IsIn(['employee', 'manager'])
   role?: 'employee' | 'manager';
 
-  @IsOptional()
+  @IfDefined()
   @IsNumber()
   @Min(0)
   @Max(48)
