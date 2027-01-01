@@ -139,10 +139,17 @@ model TimeEntry {
   clockIn   TimestamptzString @default(now())
   clockOut  TimestamptzString?
   source    EntrySource @default(web)
+  // R-07: a manager confirmed that a session over 12 h is real.
+  verified  Boolean     @default(false)
   createdAt TimestamptzString @default(now())
   updatedAt temporal.updatedAtString()
 
   correctionRequests CorrectionRequest[]
+
+  // R-01: at most one open session per user, even under concurrent clock-ins.
+  @@index([userId], unique: true, where: "(\"clockOut\" IS NULL)", name: "one_open_entry_per_user")
+  @@index([userId, clockIn])
+  @@check(expression: "\"clockOut\" IS NULL OR \"clockOut\" > \"clockIn\"", name: "time_entries_order")
 }
 
 model CorrectionRequest {
@@ -153,6 +160,10 @@ model CorrectionRequest {
   requester          User             @relation("CorrectionRequester", fields: [requesterId], references: [id])
   requestedClockIn   TimestamptzString
   requestedClockOut  TimestamptzString
+  // State of the entry when the request was made, empty for a forgotten session.
+  originalClockIn    TimestamptzString?
+  originalClockOut   TimestamptzString?
+  originalVerified   Boolean          @default(false)
   reason             String
   status             CorrectionStatus @default(pending)
   reviewerId         String?
@@ -160,6 +171,10 @@ model CorrectionRequest {
   reviewComment      String?
   reviewedAt         TimestamptzString?
   createdAt          TimestamptzString @default(now())
+
+  // One request at a time per entry, even when two are sent together.
+  @@index([timeEntryId], unique: true, where: "(status = 'pending')", name: "one_pending_correction_per_entry")
+  @@check(expression: "(status = 'pending') = (\"reviewerId\" IS NULL)", name: "corrections_review")
 }
 
 model AuditLog {

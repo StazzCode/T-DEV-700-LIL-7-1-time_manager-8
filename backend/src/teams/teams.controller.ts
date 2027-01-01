@@ -1,50 +1,86 @@
-import { Roles } from '@thallesp/nestjs-better-auth';
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { TeamsService } from './teams.service.js';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { Roles, Session, type UserSession } from '@thallesp/nestjs-better-auth';
+import { PaginationQueryDto } from '../common/pagination-query.dto.js';
+import { AddMemberDto } from './dto/add-member.dto.js';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import { UpdateTeamDto } from './dto/update-team.dto.js';
+import { TeamsService } from './teams.service.js';
 
 @Controller('teams')
 export class TeamsController {
   constructor(private readonly teamsService: TeamsService) {}
 
   @Get()
-  findAll() {
-    return this.teamsService.findAll();
+  findAll(
+    @Session() { user }: UserSession,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.teamsService.findAll(user.id, query);
   }
 
   @Roles(['manager'])
   @Post()
-  create(@Body() createTeamDto: CreateTeamDto) {
-    return this.teamsService.create(createTeamDto);
+  create(@Session() { user }: UserSession, @Body() dto: CreateTeamDto) {
+    return this.teamsService.create(user.id, dto);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.teamsService.findOne(id);
+  findOne(
+    @Session() { user }: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.teamsService.findOne(user.id, id);
   }
 
   @Roles(['manager'])
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTeamDto: UpdateTeamDto) {
-    return this.teamsService.update(id, updateTeamDto);
+  update(
+    @Session() { user }: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateTeamDto,
+  ) {
+    return this.teamsService.update(user.id, id, dto);
   }
 
   @Roles(['manager'])
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.teamsService.remove(id);
+  @HttpCode(204)
+  remove(
+    @Session() { user }: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.teamsService.remove(user.id, id);
   }
 
   @Roles(['manager'])
   @Post(':id/members')
-  addMember(@Param('id') id: string, @Body('userId') userId: string) {
-    return this.teamsService.addMember(id, userId);
+  addMember(
+    @Session() { user }: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { userId }: AddMemberDto,
+  ) {
+    return this.teamsService.addMember(user.id, id, userId);
   }
 
   @Roles(['manager'])
   @Delete(':id/members/:userId')
-  removeMember(@Param('id') id: string, @Param('userId') userId: string) {
-    return this.teamsService.removeMember(id, userId);
+  @HttpCode(204)
+  removeMember(
+    @Session() { user }: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
+  ) {
+    return this.teamsService.removeMember(user.id, id, userId);
   }
 }

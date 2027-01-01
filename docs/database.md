@@ -43,6 +43,7 @@ erDiagram
     timestamptz clock_in
     timestamptz clock_out "NULL si en cours"
     entry_source source
+    boolean verified "R-07, confirmé par un manager"
   }
   WORK_SCHEDULES {
     uuid id PK
@@ -57,6 +58,9 @@ erDiagram
     uuid requester_id FK
     timestamptz requested_clock_in
     timestamptz requested_clock_out
+    timestamptz original_clock_in "horaires au moment de la demande"
+    timestamptz original_clock_out
+    boolean original_verified
     varchar reason
     correction_status status
     uuid reviewer_id FK
@@ -114,7 +118,25 @@ CREATE INDEX time_entries_user_clock_in ON time_entries (user_id, clock_in DESC)
 CREATE INDEX team_members_user ON team_members (user_id);
 ```
 
+Déclarés dans `contract.prisma` : `one_open_entry_per_user`, `time_entries_order` et l'index `(userId, clockIn)` sur `TimeEntry` ; `corrections_review` et `one_pending_correction_per_entry` (une seule demande en attente par pointage) sur `CorrectionRequest`.
+
+La contrainte `EXCLUDE` (R-08) n'est pas créée : le contrat Prisma 8 ne sait pas la décrire. Un pointage normal prend l'heure du serveur et ne peut pas chevaucher le précédent. Les seules écritures à horaires choisis (saisie et correction) passent par `src/time-entries/entry-writer.ts`, qui verrouille la ligne de l'utilisateur (`SELECT … FOR UPDATE`) avant de chercher un chevauchement. Un test e2e envoie plusieurs saisies identiques en même temps et vérifie qu'une seule passe.
+
 La base ne vérifie pas que `teams.manager_id` désigne un utilisateur de rôle `manager` : ce contrôle est fait dans le service teams.
+
+## Déployer un changement de contrat
+
+À faire sur chaque base Neon **avant** de déployer le code qui utilise les nouvelles colonnes (par exemple `TimeEntry.verified`).
+
+1. Vérifier qu'aucune personne n'a deux sessions ouvertes, sinon l'index de R-01 ne peut pas être créé :
+
+   ```sql
+   SELECT "userId", count(*) FROM "TimeEntry" WHERE "clockOut" IS NULL GROUP BY 1 HAVING count(*) > 1;
+   ```
+
+2. Depuis `backend/`, avec l'URL **directe** : `npx prisma db update --dry-run` affiche le plan, puis `npx prisma db update --confirm <base>` l'applique.
+3. `npx prisma db verify` doit réussir.
+4. Commiter `migrations/app/refs/db.json` et le nouveau dossier de `migrations/snapshots/`. Ils décrivent l'état réel de la base partagée : ne pas les commiter avant l'étape 2.
 
 ## Connexion à Neon
 

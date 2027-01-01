@@ -384,6 +384,27 @@
                   "kind": "scalar"
                 }
               },
+              "originalClockIn": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "originalClockOut": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "originalVerified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "reason": {
                 "nullable": false,
                 "type": {
@@ -511,6 +532,15 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "originalClockIn": {
+                  "column": "originalClockIn"
+                },
+                "originalClockOut": {
+                  "column": "originalClockOut"
+                },
+                "originalVerified": {
+                  "column": "originalVerified"
                 },
                 "reason": {
                   "column": "reason"
@@ -885,6 +915,13 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "verified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -942,6 +979,9 @@
                 },
                 "userId": {
                   "column": "userId"
+                },
+                "verified": {
+                  "column": "verified"
                 }
               },
               "namespaceId": "public",
@@ -1622,6 +1662,11 @@
                   "expression": "\"status\" IN ('pending', 'approved', 'rejected')",
                   "name": "CorrectionRequest_status_check_19a2b525",
                   "prefix": "CorrectionRequest_status_check"
+                },
+                {
+                  "expression": "(status = 'pending') = (\"reviewerId\" IS NULL)",
+                  "name": "corrections_review_bb78522e",
+                  "prefix": "corrections_review"
                 }
               ],
               "columns": {
@@ -1637,6 +1682,25 @@
                 "id": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
+                  "nullable": false
+                },
+                "originalClockIn": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "originalClockOut": {
+                  "codecId": "pg/timestamptz-string@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "originalVerified": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
                   "nullable": false
                 },
                 "reason": {
@@ -1767,9 +1831,10 @@
                   "columns": [
                     "timeEntryId"
                   ],
-                  "name": "CorrectionRequest_timeEntryId_idx_ab846a08",
-                  "prefix": "CorrectionRequest_timeEntryId_idx",
-                  "unique": false
+                  "name": "one_pending_correction_per_entry_2d67f1d1",
+                  "prefix": "one_pending_correction_per_entry",
+                  "unique": true,
+                  "where": "(status = 'pending')"
                 }
               ],
               "primaryKey": {
@@ -2036,6 +2101,11 @@
                   "expression": "\"source\" IN ('web', 'mobile', 'device', 'correction')",
                   "name": "TimeEntry_source_check_e2b15523",
                   "prefix": "TimeEntry_source_check"
+                },
+                {
+                  "expression": "\"clockOut\" IS NULL OR \"clockOut\" > \"clockIn\"",
+                  "name": "time_entries_order_824e41f0",
+                  "prefix": "time_entries_order"
                 }
               ],
               "columns": {
@@ -2091,6 +2161,15 @@
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
+                },
+                "verified": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -2114,11 +2193,21 @@
               "indexes": [
                 {
                   "columns": [
+                    "userId",
+                    "clockIn"
+                  ],
+                  "name": "TimeEntry_userId_clockIn_idx_5be8fbd4",
+                  "prefix": "TimeEntry_userId_clockIn_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "userId"
                   ],
-                  "name": "TimeEntry_userId_idx_a489d58a",
-                  "prefix": "TimeEntry_userId_idx",
-                  "unique": false
+                  "name": "one_open_entry_per_user_c944e734",
+                  "prefix": "one_open_entry_per_user",
+                  "unique": true,
+                  "where": "(\"clockOut\" IS NULL)"
                 }
               ],
               "primaryKey": {
@@ -2417,7 +2506,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "035a7af74e63d9fdf0f1e48dd6cccbeb7f9b81e0935b76d37743f46dbe111898"
+    "storageHash": "8621f31a4d5e8e9bc7a5a532ddbe78449047a400e6b2d41999eee4a8cf48064a"
   },
   "execution": {
     "executionHash": "193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58",
