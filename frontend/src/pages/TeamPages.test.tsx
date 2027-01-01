@@ -117,6 +117,31 @@ describe('TeamPage', () => {
     expect(screen.getByLabelText('Période')).toHaveDisplayValue('Semaine dernière')
   })
 
+  it('modifie le nom et la description', async () => {
+    const calls = mockApi({ 'GET /teams/t1': team, 'GET /reports/teams/t1': report, 'PATCH /teams/t1': team })
+    show()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Modifier' }))
+    const name = screen.getByLabelText('Nom')
+    expect(name).toHaveValue('Opérations')
+    await user.clear(name)
+    await user.type(name, 'Logistique')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText('Équipe modifiée.')).toBeInTheDocument()
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ name: 'Logistique' })
+  })
+
+  it('supprime l’équipe après confirmation et quitte la page', async () => {
+    const calls = mockApi({ 'GET /teams/t1': team, 'GET /reports/teams/t1': report, 'DELETE /teams/t1': undefined })
+    show()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Supprimer' }))
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Supprimer l’équipe' }))
+    expect(await screen.findByText('Autre page')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(true)
+  })
+
   it('ne montre ni rapport ni actions sur une équipe dirigée par quelqu’un d’autre', async () => {
     const calls = mockApi({ 'GET /teams/t1': { ...team, manager: person('Claire', 'Martin', 'manager') } })
     show()

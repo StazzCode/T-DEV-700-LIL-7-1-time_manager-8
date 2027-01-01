@@ -17,6 +17,7 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx', 'src/test/**', 'src/test-setup.ts', 'src/vite-env.d.ts'],
       reporter: ['text', 'html', 'lcov', 'json-summary'],
+      thresholds: { lines: 90, branches: 80 },
     },
   },
 })

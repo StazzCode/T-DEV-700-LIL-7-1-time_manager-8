@@ -10,12 +10,14 @@ const auth = vi.hoisted(() => ({
   getSession: vi.fn(),
   signInEmail: vi.fn(),
   signOut: vi.fn(),
+  changePassword: vi.fn(),
 }))
 vi.mock('./authClient', () => ({
   authClient: {
     getSession: auth.getSession,
     signIn: { email: auth.signInEmail },
     signOut: auth.signOut,
+    changePassword: auth.changePassword,
   },
 }))
 
@@ -195,6 +197,33 @@ describe('pages protégées', () => {
       await api('/time-entries/current').catch(() => undefined)
     })
     expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+})
+
+describe('changement de mot de passe', () => {
+  async function change() {
+    auth.getSession.mockResolvedValue({ data: { user: LEA, session: {} } })
+    renderApp('/account')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Mot de passe actuel'), 'ancien-secret')
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'nouveau-secret')
+    await user.click(screen.getByRole('button', { name: /Changer/ }))
+  }
+
+  it('passe par Better Auth et ferme les autres sessions', async () => {
+    auth.changePassword.mockResolvedValue({ data: {} })
+    await change()
+    expect(auth.changePassword).toHaveBeenCalledWith({
+      currentPassword: 'ancien-secret',
+      newPassword: 'nouveau-secret',
+      revokeOtherSessions: true,
+    })
+  })
+
+  it('affiche le refus quand le mot de passe actuel est faux', async () => {
+    auth.changePassword.mockResolvedValue({ error: { status: 400, message: 'Invalid password' } })
+    await change()
+    expect(await screen.findByText(/incorrect/)).toBeInTheDocument()
   })
 })
 

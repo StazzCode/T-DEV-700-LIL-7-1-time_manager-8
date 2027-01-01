@@ -67,6 +67,11 @@ docker compose exec backend npm run lint
 # Crée puis supprime ses propres utilisateurs dans la base configurée
 docker compose exec backend npm run test:e2e
 docker compose exec backend npm run test:cov   # unitaires + e2e, seuils : 80 % lignes, 70 % branches
+
+# Tests / lint frontend
+docker compose exec frontend npm test
+docker compose exec frontend npm run lint
+docker compose exec frontend npm run test:cov  # seuils : 90 % lignes, 80 % branches
 ```
 
 ## Commits
