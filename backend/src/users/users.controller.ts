@@ -1,20 +1,17 @@
 import { Roles } from '@thallesp/nestjs-better-auth';
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, DefaultValuePipe, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
 import { UsersService } from './users.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { PaginationQueryDto } from './dto/pagination-query.dto.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  findAll(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('pageSize', new DefaultValuePipe(20), ParseIntPipe) pageSize: number,
-    @Query('q') q?: string,
-  ) {
-    return this.usersService.findAll(page, pageSize, q);
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.usersService.findAll(query.page, query.pageSize, query.q);
   }
 
   @Roles(['manager'])
