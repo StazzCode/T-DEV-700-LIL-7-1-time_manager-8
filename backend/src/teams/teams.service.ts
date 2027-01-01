@@ -74,8 +74,9 @@ export class TeamsService {
   async update(viewerId: string, id: string, dto: UpdateTeamDto) {
     const { name, description, managerId } = dto;
     await uniqueName(() =>
-      this.prisma.transaction(async (orm, lockUsers) => {
+      this.prisma.transaction(async (orm, lockUsers, lockTeam) => {
         if (managerId) await lockUsers(managerId);
+        await lockTeam(id);
         const team = await this.getLedBy(orm, viewerId, id);
         // Only what was sent is written: another change may be under way.
         await orm.Team.where({ id }).updateAndCount({
@@ -101,7 +102,8 @@ export class TeamsService {
   }
 
   async remove(viewerId: string, id: string) {
-    await this.prisma.transaction(async (orm) => {
+    await this.prisma.transaction(async (orm, _lockUsers, lockTeam) => {
+      await lockTeam(id);
       const { managerId } = await this.getLedBy(orm, viewerId, id);
       await orm.Team.where({ id }).deleteAndCount();
       await this.log(orm, viewerId, id, 'team.deleted', { managerId });
@@ -110,8 +112,9 @@ export class TeamsService {
 
   async addMember(viewerId: string, id: string, userId: string) {
     try {
-      await this.prisma.transaction(async (orm, lockUsers) => {
+      await this.prisma.transaction(async (orm, lockUsers, lockTeam) => {
         await lockUsers(userId);
+        await lockTeam(id);
         const team = await this.getLedBy(orm, viewerId, id);
         if (team.managerId === userId) {
           throw new ConflictException("Cette personne dirige déjà l'équipe.");
@@ -133,7 +136,9 @@ export class TeamsService {
   }
 
   async removeMember(viewerId: string, id: string, userId: string) {
-    await this.prisma.transaction(async (orm) => {
+    await this.prisma.transaction(async (orm, lockUsers, lockTeam) => {
+      await lockUsers(userId);
+      await lockTeam(id);
       await this.getLedBy(orm, viewerId, id);
       const removed = await orm.TeamMember.where({
         teamId: id,
