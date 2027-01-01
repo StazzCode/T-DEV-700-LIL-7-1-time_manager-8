@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { audit } from '../audit/audit.js';
-import type { LockUser, Orm } from '../prisma/prisma.service.js';
+import type { LockUsers, Orm } from '../prisma/prisma.service.js';
 
 interface Times {
   clockIn: string;
@@ -35,14 +35,14 @@ export function checkTimes({ clockIn, clockOut }: Times) {
 // The result is marked verified, since a manager has just settled it (R-07).
 export async function writeEntry(
   orm: Orm,
-  lockUser: LockUser,
+  lockUsers: LockUsers,
   { actorId, userId, entryId, reason, ...times }: EntryWrite,
 ) {
   checkTimes(times);
   const after = { clockIn: iso(times.clockIn), clockOut: iso(times.clockOut) };
 
   // Clock-ins reference the user row, so they wait for this lock too.
-  await lockUser(userId);
+  await lockUsers(userId);
 
   const entries = orm.TimeEntry.where({ userId });
   const previous = entryId ? await entries.first({ id: entryId }) : null;

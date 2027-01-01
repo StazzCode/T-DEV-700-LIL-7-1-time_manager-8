@@ -10,9 +10,10 @@ import {
 export const IfDefined = () =>
   ValidateIf((_, value: unknown) => value !== undefined);
 
+// Also drops NUL characters, which PostgreSQL refuses in a text.
 export const Trim = () =>
   Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
+    typeof value === 'string' ? value.replaceAll('\0', '').trim() : value,
   );
 
 // A calendar day that exists, as YYYY-MM-DD.

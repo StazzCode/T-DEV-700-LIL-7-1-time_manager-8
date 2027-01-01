@@ -57,16 +57,16 @@ export class TeamEntriesService {
 
   async create(managerId: string, { userId, ...dto }: CreateEntryDto) {
     await this.scope.assertSupervises(managerId, userId);
-    const { id } = await this.prisma.transaction((orm, lockUser) =>
-      writeEntry(orm, lockUser, { actorId: managerId, userId, ...dto }),
+    const { id } = await this.prisma.transaction((orm, lockUsers) =>
+      writeEntry(orm, lockUsers, { actorId: managerId, userId, ...dto }),
     );
     return this.detail(id);
   }
 
   async update(managerId: string, id: string, dto: UpdateEntryDto) {
     const { userId } = await this.getSupervised(managerId, id);
-    await this.prisma.transaction((orm, lockUser) =>
-      writeEntry(orm, lockUser, {
+    await this.prisma.transaction((orm, lockUsers) =>
+      writeEntry(orm, lockUsers, {
         actorId: managerId,
         userId,
         entryId: id,

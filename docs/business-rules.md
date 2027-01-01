@@ -22,6 +22,13 @@ Toute modification d'une règle passe par une PR qui met à jour ce fichier et l
 
 Ces quatre règles se testent en e2e, avec la base.
 
+## Comptes et équipes
+
+- Un manager administre **tous** les comptes : il crée, modifie et supprime n'importe quelle personne, et peut donc rattacher n'importe quel employé à son équipe ou changer le rôle d'un collègue.
+- Il ne modifie que les équipes qu'il dirige, et ne voit les pointages que de leurs membres.
+- Le contrôle se fait a posteriori par le journal d'audit : création et suppression de compte, changement de rôle, réinitialisation de mot de passe, arrivée et départ d'un membre, changement de manager et suppression d'équipe y sont inscrits avec leur auteur, sans donnée personnelle.
+- Il reste toujours au moins un manager : personne ne change son propre rôle ni ne supprime son propre compte.
+
 ## Calcul des heures
 
 | Réf. | Règle | Fonction |

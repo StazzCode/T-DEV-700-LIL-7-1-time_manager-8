@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -32,8 +33,9 @@ export class UsersController {
 
   @Roles(['manager'])
   @Post()
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  @Header('Cache-Control', 'no-store')
+  create(@Session() session: UserSession, @Body() dto: CreateUserDto) {
+    return this.usersService.create(viewer(session), dto);
   }
 
   @Get(':id')
@@ -66,7 +68,11 @@ export class UsersController {
   @Roles(['manager'])
   @Post(':id/reset-password')
   @HttpCode(200)
-  resetPassword(@Param('id', ParseUUIDPipe) id: string) {
-    return this.usersService.resetPassword(id);
+  @Header('Cache-Control', 'no-store')
+  resetPassword(
+    @Session() session: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.usersService.resetPassword(viewer(session), id);
   }
 }
