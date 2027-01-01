@@ -139,6 +139,8 @@ model TimeEntry {
   clockIn   TimestamptzString @default(now())
   clockOut  TimestamptzString?
   source    EntrySource @default(web)
+  // R-07: a manager confirmed that a session over 12 h is real.
+  verified  Boolean     @default(false)
   createdAt TimestamptzString @default(now())
   updatedAt temporal.updatedAtString()
 

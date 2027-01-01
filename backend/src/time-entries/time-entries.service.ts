@@ -1,46 +1,19 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
+import { violatesUnique } from '../prisma/errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  COMPANY_TZ,
   dailyMinutes,
   isoWeek,
-  isSuspicious,
   localDate,
   weeklyMinutes,
 } from '../reports/calc/time-calc.js';
+import { parse, toApi } from './time-entry.view.js';
 
-const TZ = 'Europe/Paris';
 const MINUTE = 60_000;
 // Any session of the current ISO week started less than 8 days ago.
 const WEEK_LOOKBACK_MS = 8 * 24 * 60 * MINUTE;
-
-interface Row {
-  id: string;
-  clockIn: string;
-  clockOut: string | null;
-  source: string;
-}
-
-function parse(row: Row) {
-  return {
-    clockIn: new Date(row.clockIn),
-    clockOut: row.clockOut ? new Date(row.clockOut) : null,
-  };
-}
-
-function toApi(row: Row, now: Date) {
-  const { clockIn, clockOut } = parse(row);
-  return {
-    id: row.id,
-    clockIn: clockIn.toISOString(),
-    clockOut: clockOut?.toISOString() ?? null,
-    source: row.source,
-    durationMinutes: clockOut
-      ? Math.round((clockOut.getTime() - clockIn.getTime()) / MINUTE)
-      : null,
-    suspicious: isSuspicious({ clockIn, clockOut }, now),
-  };
-}
 
 @Injectable()
 export class TimeEntriesService {
@@ -62,14 +35,7 @@ export class TimeEntriesService {
       });
       return toApi(row, now);
     } catch (e) {
-      const { sqlState, constraint } = e as {
-        sqlState?: string;
-        constraint?: string;
-      };
-      if (
-        sqlState === '23505' &&
-        constraint?.startsWith('one_open_entry_per_user')
-      ) {
+      if (violatesUnique(e, 'one_open_entry_per_user')) {
         throw new ConflictException('Vous avez déjà une session en cours.');
       }
       throw e;
@@ -93,8 +59,8 @@ export class TimeEntriesService {
       .where((e) => or(e.clockIn.gte(since), e.clockOut.isNull()))
       .all();
 
-    const daily = dailyMinutes(rows.map(parse), TZ);
-    const today = localDate(now, TZ);
+    const daily = dailyMinutes(rows.map(parse), COMPANY_TZ);
+    const today = localDate(now, COMPANY_TZ);
     const open = rows.find((r) => r.clockOut === null);
     return {
       openEntry: open ? toApi(open, now) : null,

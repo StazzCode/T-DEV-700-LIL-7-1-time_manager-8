@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f85b522115affd3f7f85d86ca698a72a3633894e0e3ca329f1f44ec5a5cc2095'>;
+  StorageHashBase<'5e6a0a9ce3e359fe0c5ca4efdc624da04dd9f888373854c5fd99aaae47a8e8de'>;
 export type ExecutionHash =
   ExecutionHashBase<'193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58'>;
 export type ProfileHash =
@@ -319,6 +319,7 @@ export type FieldOutputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -426,6 +427,7 @@ export type FieldInputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -533,6 +535,7 @@ export type StorageColumnTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -640,6 +643,7 @@ export type StorageColumnInputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -763,6 +767,7 @@ export namespace Models {
     source: 'web' | 'mobile' | 'device' | 'correction';
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/text@1']['output'];
+    verified: CodecTypes['pg/bool@1']['output'];
     correctionRequests: public_CorrectionRequest[];
     user: public_User;
     readonly [RelationKeys]?: 'correctionRequests' | 'user';
@@ -1376,6 +1381,15 @@ type ContractBase = Omit<
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                };
+                readonly verified: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -2162,6 +2176,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly verified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
             };
             readonly relations: {
               readonly correctionRequests: {
@@ -2196,6 +2214,7 @@ type ContractBase = Omit<
                 readonly source: { readonly column: 'source' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+                readonly verified: { readonly column: 'verified' };
               };
             };
           };
