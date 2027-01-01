@@ -15,7 +15,7 @@
   --color-on-primary: #1d1e1c; /* 5,3:1 sur orange */
   --color-link: #b43c00; /* liens : 5,6:1 sur le crème */
   --color-danger: #b00020; /* 7,3:1 sur blanc */
-  --color-focus: #fa5d00; /* anneau de focus : 3,0:1 sur le crème */
+  --color-focus: #b43c00; /* anneau de focus : 5,6:1 sur le crème, l'orange seul était à la limite (3,0:1) */
   --color-marigold: #fee3b5; /* lueur décorative, jamais porteuse d'information */
 
   /* Typographie : MuotoWeb (DA Harvest) si installée, sinon une sans-serif système */
