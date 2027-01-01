@@ -87,6 +87,23 @@ export async function startApp() {
       return team;
     },
 
+    // Sends the request while a transaction holds the person, then commits it: the request
+    // has made its first checks on the old state and must notice the change.
+    async whileChanging(
+      { id }: Person,
+      change: (orm: typeof db.orm.public) => Promise<unknown>,
+      req: request.Test,
+    ) {
+      let answer: Promise<request.Response>;
+      await db.transaction(async (tx) => {
+        await tx.orm.public.User.where({ id }).updateAndCount({ phone: null });
+        await change(tx.orm.public);
+        answer = req.then((res) => res);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+      return answer!;
+    },
+
     async stop() {
       if (userIds.length) {
         await orm.CorrectionRequest.where((c) =>

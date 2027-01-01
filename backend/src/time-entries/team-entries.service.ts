@@ -56,31 +56,32 @@ export class TeamEntriesService {
   }
 
   async create(managerId: string, { userId, ...dto }: CreateEntryDto) {
-    await this.scope.assertSupervises(managerId, userId);
-    const { id } = await this.prisma.transaction((orm, lockUsers) =>
-      writeEntry(orm, lockUsers, { actorId: managerId, userId, ...dto }),
-    );
+    const { id } = await this.prisma.transaction(async (orm, lockUsers) => {
+      await this.scope.lockSupervised(orm, lockUsers, managerId, userId);
+      return writeEntry(orm, { actorId: managerId, userId, ...dto });
+    });
     return this.detail(id);
   }
 
   async update(managerId: string, id: string, dto: UpdateEntryDto) {
-    const { userId } = await this.getSupervised(managerId, id);
-    await this.prisma.transaction((orm, lockUsers) =>
-      writeEntry(orm, lockUsers, {
+    const userId = await this.ownerOf(id);
+    await this.prisma.transaction(async (orm, lockUsers) => {
+      await this.scope.lockSupervised(orm, lockUsers, managerId, userId);
+      await writeEntry(orm, {
         actorId: managerId,
         userId,
         entryId: id,
         ...dto,
-      }),
-    );
+      });
+    });
     return this.detail(id);
   }
 
   // R-07: the session is long but real, it counts again.
   async verify(managerId: string, id: string) {
-    const { userId } = await this.getSupervised(managerId, id);
+    const userId = await this.ownerOf(id);
     await this.prisma.transaction(async (orm, lockUsers) => {
-      await lockUsers(userId);
+      await this.scope.lockSupervised(orm, lockUsers, managerId, userId);
       const entry = await orm.TimeEntry.first({ id });
       if (entry?.verified) return;
       if (!entry?.clockOut) {
@@ -100,11 +101,10 @@ export class TeamEntriesService {
     return this.detail(id);
   }
 
-  private async getSupervised(managerId: string, id: string) {
+  private async ownerOf(id: string) {
     const entry = await this.prisma.orm.TimeEntry.first({ id });
     if (!entry) throw new NotFoundException('Pointage introuvable.');
-    await this.scope.assertSupervises(managerId, entry.userId);
-    return entry;
+    return entry.userId;
   }
 
   private async detail(id: string) {

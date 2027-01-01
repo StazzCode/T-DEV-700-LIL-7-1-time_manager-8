@@ -7,6 +7,7 @@ import { violatesUnique } from '../prisma/errors.js';
 import { PrismaService, type Orm } from '../prisma/prisma.service.js';
 import { TeamScopeService } from '../teams/team-scope.service.js';
 import { checkTimes, writeEntry } from '../time-entries/entry-writer.js';
+import { getActive } from '../users/active-user.js';
 import { toSummary } from '../users/user.view.js';
 import { CreateCorrectionDto } from './dto/create-correction.dto.js';
 import { ListCorrectionsQueryDto } from './dto/list-corrections-query.dto.js';
@@ -50,24 +51,28 @@ export class CorrectionsService {
       clockOut: dto.requestedClockOut,
     });
     const timeEntryId = dto.timeEntryId ?? null;
-    const entry =
-      timeEntryId &&
-      (await this.prisma.orm.TimeEntry.first({ id: timeEntryId }));
-    if (timeEntryId) {
-      // Same answer for a missing entry and one of someone else.
-      if (!entry || entry.userId !== requesterId) {
-        throw new NotFoundException('Pointage introuvable.');
-      }
-    }
     try {
-      const { id } = await this.prisma.orm.CorrectionRequest.create({
-        timeEntryId,
-        requesterId,
-        requestedClockIn: iso(dto.requestedClockIn),
-        requestedClockOut: iso(dto.requestedClockOut),
-        originalClockIn: entry ? iso(entry.clockIn) : null,
-        originalClockOut: entry ? isoOrNull(entry.clockOut) : null,
-        reason: dto.reason,
+      const { id } = await this.prisma.transaction(async (orm, lockUsers) => {
+        await lockUsers(requesterId);
+        await getActive(orm, requesterId);
+        const entry =
+          timeEntryId && (await orm.TimeEntry.first({ id: timeEntryId }));
+        // Same answer for a missing entry and one of someone else.
+        if (timeEntryId && (!entry || entry.userId !== requesterId)) {
+          throw new NotFoundException('Pointage introuvable.');
+        }
+        return orm.CorrectionRequest.create({
+          timeEntryId,
+          requesterId,
+          requestedClockIn: iso(dto.requestedClockIn),
+          requestedClockOut: iso(dto.requestedClockOut),
+          ...(entry && {
+            originalClockIn: iso(entry.clockIn),
+            originalClockOut: isoOrNull(entry.clockOut),
+            originalVerified: entry.verified,
+          }),
+          reason: dto.reason,
+        });
       });
       return await this.detail(id);
     } catch (e) {
@@ -83,11 +88,14 @@ export class CorrectionsService {
   async review(reviewerId: string, id: string, dto: ReviewCorrectionDto) {
     const request = await this.prisma.orm.CorrectionRequest.first({ id });
     if (!request) throw new NotFoundException('Demande introuvable.');
-    // Nobody supervises themselves, so this also rules out one's own requests.
-    await this.scope.assertSupervises(reviewerId, request.requesterId);
-
     await this.prisma.transaction(async (orm, lockUsers) => {
-      await lockUsers(request.requesterId);
+      // Nobody supervises themselves, so this also rules out one's own requests.
+      await this.scope.lockSupervised(
+        orm,
+        lockUsers,
+        reviewerId,
+        request.requesterId,
+      );
       // One UPDATE with the condition on the status lets a single decision through.
       // `.update()` would not: it picks the row first, then updates it by id.
       const decided = await orm.CorrectionRequest.where({
@@ -104,12 +112,12 @@ export class CorrectionsService {
       }
       if (dto.status === 'rejected') return;
 
-      if (await correctedSince(orm, request)) {
+      if (await settledSince(orm, request)) {
         throw new ConflictException(
-          'Ce pointage a été corrigé depuis la demande : refusez-la, la personne pourra en refaire une.',
+          'Ce pointage a été corrigé ou confirmé depuis la demande : refusez-la, la personne pourra en refaire une.',
         );
       }
-      const entry = await writeEntry(orm, lockUsers, {
+      const entry = await writeEntry(orm, {
         actorId: reviewerId,
         userId: request.requesterId,
         entryId: request.timeEntryId,
@@ -125,9 +133,9 @@ export class CorrectionsService {
   }
 
   private withDetails() {
-    return this.prisma.orm.CorrectionRequest.include('requester').include(
-      'reviewer',
-    );
+    return this.prisma.orm.CorrectionRequest.include('requester')
+      .include('reviewer')
+      .include('timeEntry');
   }
 
   private async detail(id: string) {
@@ -139,23 +147,22 @@ type Row = NonNullable<
   Awaited<ReturnType<ReturnType<CorrectionsService['withDetails']>['first']>>
 >;
 
-// True when a manager changed the entry after the request. The person clocking out of a
-// session they forgot to close does not count: it is what lets them start a new one.
-async function correctedSince(
+// True when a manager changed or confirmed the entry after the request. The person
+// clocking out of a session they forgot to close does not count: it is what lets them
+// start a new one.
+async function settledSince(
   orm: Orm,
-  {
-    timeEntryId,
-    originalClockIn,
-    originalClockOut,
-  }: Pick<Row, 'timeEntryId' | 'originalClockIn' | 'originalClockOut'>,
+  request: Omit<Row, 'requester' | 'reviewer' | 'timeEntry'>,
 ) {
+  const { timeEntryId, originalClockIn, originalClockOut } = request;
   if (!timeEntryId || !originalClockIn) return false;
   const entry = await orm.TimeEntry.first({ id: timeEntryId });
   if (!entry) return false; // `writeEntry` answers 404.
-  if (iso(entry.clockIn) !== iso(originalClockIn)) return true;
-  return originalClockOut
-    ? isoOrNull(entry.clockOut) !== iso(originalClockOut)
-    : entry.source === 'correction';
+  return (
+    (entry.verified && !request.originalVerified) ||
+    iso(entry.clockIn) !== iso(originalClockIn) ||
+    (!!originalClockOut && isoOrNull(entry.clockOut) !== iso(originalClockOut))
+  );
 }
 
 function toApi(row: Row) {
@@ -165,6 +172,7 @@ function toApi(row: Row) {
     requester: toSummary(row.requester!),
     currentClockIn: isoOrNull(row.originalClockIn),
     currentClockOut: isoOrNull(row.originalClockOut),
+    entryClockOut: isoOrNull(row.timeEntry?.clockOut),
     requestedClockIn: iso(row.requestedClockIn),
     requestedClockOut: iso(row.requestedClockOut),
     reason: row.reason,

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { audit } from '../audit/audit.js';
-import type { LockUsers, Orm } from '../prisma/prisma.service.js';
+import type { Orm } from '../prisma/prisma.service.js';
 
 interface Times {
   clockIn: string;
@@ -40,17 +40,15 @@ export function checkTimes({ clockIn, clockOut }: Times) {
 }
 
 // The only way to write a session with chosen times: no overlap (R-08), always logged (R-11).
+// The caller holds the lock of the person (`lockSupervised`), which clock-ins and
+// clock-outs take too.
 // The result is marked verified, since a manager has just settled it (R-07).
 export async function writeEntry(
   orm: Orm,
-  lockUsers: LockUsers,
   { actorId, userId, entryId, reason, ...times }: EntryWrite,
 ) {
   checkTimes(times);
   const after = { clockIn: iso(times.clockIn), clockOut: iso(times.clockOut) };
-
-  // Clock-ins and clock-outs take this lock too.
-  await lockUsers(userId);
 
   const entries = orm.TimeEntry.where({ userId });
   const previous = entryId ? await entries.first({ id: entryId }) : null;

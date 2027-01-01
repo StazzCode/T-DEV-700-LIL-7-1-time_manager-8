@@ -398,6 +398,13 @@
                   "kind": "scalar"
                 }
               },
+              "originalVerified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "reason": {
                 "nullable": false,
                 "type": {
@@ -531,6 +538,9 @@
                 },
                 "originalClockOut": {
                   "column": "originalClockOut"
+                },
+                "originalVerified": {
+                  "column": "originalVerified"
                 },
                 "reason": {
                   "column": "reason"
@@ -1684,6 +1694,15 @@
                   "nativeType": "timestamptz",
                   "nullable": true
                 },
+                "originalVerified": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "reason": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -2487,7 +2506,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e6aafd379424fee2de102e37e9f7f1419d824bded97929b87c6f565be2ae74b8"
+    "storageHash": "8621f31a4d5e8e9bc7a5a532ddbe78449047a400e6b2d41999eee4a8cf48064a"
   },
   "execution": {
     "executionHash": "193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58",
