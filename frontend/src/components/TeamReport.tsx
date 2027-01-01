@@ -29,16 +29,18 @@ function toPeriod(key: PeriodKey, monday: string): Period {
 
 interface Props {
   teamId: string
+  /** Change après une modification de l'équipe, pour relire les chiffres sans perdre la période choisie. */
+  refreshKey?: number
   /** Absent : le tableau n'affiche pas l'action « Retirer ». */
   onRemove?: (member: UserSummary) => void
 }
 
 /** Indicateurs d'une équipe (R-09, R-10, R-13) et détail par membre. */
-export function TeamReport({ teamId, onRemove }: Props) {
+export function TeamReport({ teamId, refreshKey = 0, onRemove }: Props) {
   const [monday] = useState(() => weekStart(parisDay(Date.now())))
   const [key, setKey] = useState<PeriodKey>('current')
   const period = toPeriod(key, monday)
-  const resource = useResource(`team-report:${teamId}:${key}`, () => getTeamReport(teamId, period))
+  const resource = useResource(`team-report:${teamId}:${key}:${refreshKey}`, () => getTeamReport(teamId, period))
 
   return (
     <section className="card" aria-labelledby="team-report-title">

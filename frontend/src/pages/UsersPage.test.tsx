@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '../api/users'
@@ -44,6 +44,8 @@ describe('UsersPage', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Copier' }))
     expect(await screen.findByText('Mot de passe copié.')).toBeInTheDocument()
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+    expect(screen.getByText('provisoire-123')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /J’ai noté/ }))
     expect(screen.queryByText('provisoire-123')).not.toBeInTheDocument()
   })

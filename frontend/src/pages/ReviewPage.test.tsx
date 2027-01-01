@@ -56,16 +56,19 @@ describe('ReviewPage', () => {
     })
   })
 
-  it('garde la fenêtre ouverte si la demande a déjà été traitée (409)', async () => {
+  it('explique qu’une demande est déjà traitée (409) et la retire de la liste', async () => {
+    let pending = [correction]
     mockApi({
-      'GET /corrections': pageOf([correction]),
+      'GET /corrections': () => pageOf(pending),
       'PATCH /corrections/c1': new Refusal(409, 'Cette demande est déjà traitée.'),
     })
     renderAsManager(<ReviewPage />)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Accepter la demande de Léa Moreau' }))
+    pending = []
     await user.click(screen.getByRole('button', { name: 'Accepter' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cette demande est déjà traitée.')
+    expect(await screen.findByText('Aucune demande en attente.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Cette demande est déjà traitée.')
   })
 
   it('ne propose pas de valider sa propre demande', async () => {
