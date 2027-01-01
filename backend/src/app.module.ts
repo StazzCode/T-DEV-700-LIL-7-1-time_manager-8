@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module.js';
 import { TeamsModule } from './teams/teams.module.js';
 import { TimeEntriesModule } from './time-entries/time-entries.module.js';
 import { CorrectionsModule } from './corrections/corrections.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -18,6 +19,7 @@ import { AppService } from './app.service.js';
     TeamsModule,
     TimeEntriesModule,
     CorrectionsModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -48,6 +48,13 @@ Ces quatre règles se testent en e2e, avec la base.
 - Une semaine entamée par la période compte comme une semaine entière : passer des semaines complètes.
 - Fonctions : `workingDays`, `isoWeekCount`, `teamAverage`.
 
+## Rapports
+
+`personReport` assemble ces règles pour une personne et une période, et les routes `/reports` l'exposent.
+
+- L'écart au contrat se calcule sur des semaines ISO entières, même si la période en coupe une. Seules les semaines terminées entrent dans l'écart cumulé.
+- Les alertes de repos tiennent compte de la veille du premier jour de la période, sauf si ce jour est un lundi.
+
 ## Limites connues
 
 - Les jours fériés sont comptés comme jours ouvrés.
