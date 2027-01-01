@@ -6,9 +6,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
+import { audit } from '../audit/audit.js';
 import type { PaginationQueryDto } from '../common/pagination-query.dto.js';
 import { violatesUnique } from '../prisma/errors.js';
-import { PrismaService } from '../prisma/prisma.service.js';
+import { PrismaService, type Orm } from '../prisma/prisma.service.js';
 import { toSummary } from '../users/user.view.js';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import { UpdateTeamDto } from './dto/update-team.dto.js';
@@ -56,55 +57,72 @@ export class TeamsService {
 
   async create(authorId: string, dto: CreateTeamDto) {
     const managerId = dto.managerId ?? authorId;
-    await this.assertIsManager(managerId);
     const { id } = await uniqueName(() =>
-      this.prisma.orm.Team.create({
-        name: dto.name,
-        description: dto.description ?? null,
-        managerId,
+      this.prisma.transaction(async (orm, lockUsers) => {
+        await lockUsers(managerId);
+        await assertIsManager(orm, managerId);
+        return orm.Team.create({
+          name: dto.name,
+          description: dto.description ?? null,
+          managerId,
+        });
       }),
     );
     return this.detail(id);
   }
 
   async update(viewerId: string, id: string, dto: UpdateTeamDto) {
-    const team = await this.getLedBy(viewerId, id);
-    if (dto.managerId) await this.assertIsManager(dto.managerId);
-    const managerId = dto.managerId ?? team.managerId;
+    const { name, description, managerId } = dto;
     await uniqueName(() =>
-      this.prisma.transaction(async (orm) => {
-        await orm.Team.where({ id }).update({
-          name: dto.name ?? team.name,
-          description:
-            dto.description === undefined ? team.description : dto.description,
+      this.prisma.transaction(async (orm, lockUsers) => {
+        if (managerId) await lockUsers(managerId);
+        const team = await this.getLedBy(orm, viewerId, id);
+        // Only what was sent is written: another change may be under way.
+        await orm.Team.where({ id }).updateAndCount({
+          name,
+          description,
           managerId,
         });
+        if (!managerId || managerId === team.managerId) return;
+
+        await assertIsManager(orm, managerId);
         // One leads a team or belongs to it, not both.
         await orm.TeamMember.where({
           teamId: id,
           userId: managerId,
         }).deleteAndCount();
+        await this.log(orm, viewerId, id, 'team.manager_changed', {
+          before: team.managerId,
+          after: managerId,
+        });
       }),
     );
     return this.detail(id);
   }
 
   async remove(viewerId: string, id: string) {
-    await this.getLedBy(viewerId, id);
-    await this.prisma.orm.Team.where({ id }).deleteAndCount();
+    await this.prisma.transaction(async (orm) => {
+      const { managerId } = await this.getLedBy(orm, viewerId, id);
+      await orm.Team.where({ id }).deleteAndCount();
+      await this.log(orm, viewerId, id, 'team.deleted', { managerId });
+    });
   }
 
   async addMember(viewerId: string, id: string, userId: string) {
-    const team = await this.getLedBy(viewerId, id);
-    if (team.managerId === userId) {
-      throw new ConflictException("Cette personne dirige déjà l'équipe.");
-    }
-    const user = await this.prisma.orm.User.first({ id: userId });
-    if (!user || user.deletedAt) {
-      throw new NotFoundException('Utilisateur introuvable.');
-    }
     try {
-      await this.prisma.orm.TeamMember.create({ teamId: id, userId });
+      await this.prisma.transaction(async (orm, lockUsers) => {
+        await lockUsers(userId);
+        const team = await this.getLedBy(orm, viewerId, id);
+        if (team.managerId === userId) {
+          throw new ConflictException("Cette personne dirige déjà l'équipe.");
+        }
+        const user = await orm.User.first({ id: userId });
+        if (!user || user.deletedAt) {
+          throw new NotFoundException('Utilisateur introuvable.');
+        }
+        await orm.TeamMember.create({ teamId: id, userId });
+        await this.log(orm, viewerId, id, 'team.member_added', { userId });
+      });
     } catch (e) {
       if (violatesUnique(e, 'TeamMember_pkey')) {
         throw new ConflictException("Cette personne est déjà dans l'équipe.");
@@ -115,19 +133,38 @@ export class TeamsService {
   }
 
   async removeMember(viewerId: string, id: string, userId: string) {
-    await this.getLedBy(viewerId, id);
-    const removed = await this.prisma.orm.TeamMember.where({
-      teamId: id,
-      userId,
-    }).deleteAndCount();
-    if (!removed) {
-      throw new NotFoundException("Cette personne n'est pas dans l'équipe.");
-    }
+    await this.prisma.transaction(async (orm) => {
+      await this.getLedBy(orm, viewerId, id);
+      const removed = await orm.TeamMember.where({
+        teamId: id,
+        userId,
+      }).deleteAndCount();
+      if (!removed) {
+        throw new NotFoundException("Cette personne n'est pas dans l'équipe.");
+      }
+      await this.log(orm, viewerId, id, 'team.member_removed', { userId });
+    });
+  }
+
+  private log(
+    orm: Orm,
+    actorId: string,
+    id: string,
+    action: string,
+    changes: object,
+  ) {
+    return audit(orm, {
+      actorId,
+      action,
+      entity: 'Team',
+      entityId: id,
+      changes,
+    });
   }
 
   // 403 unless the viewer leads the team.
-  async getLedBy(viewerId: string, id: string) {
-    const team = await this.prisma.orm.Team.first({ id });
+  private async getLedBy(orm: Orm, viewerId: string, id: string) {
+    const team = await orm.Team.first({ id });
     if (!team) throw new NotFoundException('Équipe introuvable.');
     if (team.managerId !== viewerId) {
       throw new ForbiddenException('Vous ne dirigez pas cette équipe.');
@@ -157,14 +194,14 @@ export class TeamsService {
       })),
     };
   }
+}
 
-  private async assertIsManager(userId: string) {
-    const user = await this.prisma.orm.User.first({ id: userId });
-    if (!user || user.deletedAt || user.role !== 'manager') {
-      throw new BadRequestException(
-        "La personne qui dirige l'équipe doit avoir le rôle manager.",
-      );
-    }
+async function assertIsManager(orm: Orm, userId: string) {
+  const user = await orm.User.first({ id: userId });
+  if (!user || user.deletedAt || user.role !== 'manager') {
+    throw new BadRequestException(
+      "La personne qui dirige l'équipe doit avoir le rôle manager.",
+    );
   }
 }
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { db } from '../src/prisma/db.js';
 import { startApp, type Person, type TestApp } from './helpers.js';
 
 describe('teams (e2e)', () => {
@@ -125,6 +126,59 @@ describe('teams (e2e)', () => {
       .expect(200);
     expect(res.body.manager.id).toBe(promoted.id);
     expect(res.body.members.map((m: Person) => m.id)).toEqual([employee.id]);
+  });
+
+  it('keeps a new manager when the team is renamed at the same time', async () => {
+    for (let round = 0; round < 10; round++) {
+      const team = await t.team(manager);
+      const change = (body: object) =>
+        t
+          .call('patch', `/teams/${team.id}`, manager)
+          .send(body)
+          .then((r) => r.status);
+      const [handedOver] = await Promise.all([
+        change({ managerId: otherManager.id }),
+        change({ name: name() }),
+        change({ description: 'Nouvelle' }),
+      ]);
+      expect(handedOver).toBe(200);
+      expect(await db.orm.public.Team.first({ id: team.id })).toMatchObject({
+        managerId: otherManager.id,
+      });
+    }
+  });
+
+  it('leaves a trace of who joins, leaves and leads a team', async () => {
+    const team = await t.team(manager);
+    const path = `/teams/${team.id}`;
+    await t
+      .call('post', `${path}/members`, manager)
+      .send({ userId: employee.id })
+      .expect(201);
+    await t
+      .call('delete', `${path}/members/${employee.id}`, manager)
+      .expect(204);
+    await t
+      .call('patch', path, manager)
+      .send({ managerId: otherManager.id })
+      .expect(200);
+    await t.call('delete', path, otherManager).expect(204);
+
+    const log = await db.orm.public.AuditLog.where({ entityId: team.id })
+      .orderBy((a) => a.createdAt.asc())
+      .all();
+    expect(
+      log.map((a) => [a.actorId, a.action, JSON.parse(a.changes!) as unknown]),
+    ).toEqual([
+      [manager.id, 'team.member_added', { userId: employee.id }],
+      [manager.id, 'team.member_removed', { userId: employee.id }],
+      [
+        manager.id,
+        'team.manager_changed',
+        { before: manager.id, after: otherManager.id },
+      ],
+      [otherManager.id, 'team.deleted', { managerId: otherManager.id }],
+    ]);
   });
 
   it('deletes a team without deleting its members', async () => {

@@ -92,6 +92,12 @@ describe('users (e2e)', () => {
       expect(res.body.meta.total).toBe(0);
     });
 
+    it('ignores a NUL character, which the database cannot store', async () => {
+      await t.call('get', '/users?q=%00', manager).expect(200);
+      const { body } = await create({ firstName: 'A\u0000da' });
+      expect(body.firstName).toBe('Ada');
+    });
+
     it('shows an employee only the people of their teams, without private fields', async () => {
       const res = await t.call('get', '/users', employee).expect(200);
       expect(res.body.data.map((u: Person) => u.id).sort()).toEqual(
@@ -154,6 +160,91 @@ describe('users (e2e)', () => {
         .call('patch', `/users/${admin.id}`, admin)
         .send({ role: 'employee' })
         .expect(409);
+    });
+  });
+
+  // What the audit log says about a person, in order.
+  const logged = async (id: string) =>
+    (
+      await db.orm.public.AuditLog.where({ entityId: id })
+        .orderBy((a) => a.createdAt.asc())
+        .all()
+    ).map((a) => ({
+      actorId: a.actorId,
+      action: a.action,
+      changes: JSON.parse(a.changes!) as unknown,
+    }));
+
+  describe('sensitive changes', () => {
+    it('leaves a trace of who did what, without personal data', async () => {
+      const { body } = await create();
+      const path = `/users/${body.id}`;
+      await t.call('patch', path, manager).send({ lastName: 'Lovelace' });
+      await t.call('patch', path, manager).send({ role: 'manager' });
+      await t.call('patch', path, manager).send({ role: 'employee' });
+      await t.call('post', `${path}/reset-password`, manager).expect(200);
+      await t.call('delete', path, manager).expect(200);
+
+      const by = { actorId: manager.id };
+      expect(await logged(body.id)).toEqual([
+        { ...by, action: 'user.created', changes: { role: 'employee' } },
+        {
+          ...by,
+          action: 'user.role_changed',
+          changes: { before: 'employee', after: 'manager' },
+        },
+        {
+          ...by,
+          action: 'user.role_changed',
+          changes: { before: 'manager', after: 'employee' },
+        },
+        { ...by, action: 'user.password_reset', changes: {} },
+        { ...by, action: 'user.deleted', changes: {} },
+      ]);
+    });
+
+    it('never restores the identity of a person deleted at the same time', async () => {
+      for (let round = 0; round < 20; round++) {
+        const { body } = await create();
+        const path = `/users/${body.id}`;
+        await Promise.all([
+          t.call('delete', path, manager).expect(200),
+          ...[1, 2, 3, 4, 5].map(() =>
+            t
+              .call('patch', path, manager)
+              .send({ lastName: 'Lovelace', phone: '+33600000000' })
+              .then(() => undefined),
+          ),
+        ]);
+        expect(await db.orm.public.User.first({ id: body.id })).toMatchObject({
+          name: 'Compte supprimé',
+          phone: null,
+        });
+      }
+    });
+
+    it('keeps one of two managers who demote each other', async () => {
+      for (let round = 0; round < 5; round++) {
+        const [a, b] = [await t.person('manager'), await t.person('manager')];
+        const demote = (by: Person, who: Person) =>
+          t
+            .call('patch', `/users/${who.id}`, by)
+            .send({ role: 'employee' })
+            .then((r) => r.status);
+        const statuses = await Promise.all([demote(a, b), demote(b, a)]);
+        expect(statuses.sort((x, y) => x - y)).toEqual([200, 403]);
+      }
+    });
+
+    it('does not let a password be cached', async () => {
+      const created = await create();
+      expect(created.headers['cache-control']).toBe('no-store');
+      const reset = await t.call(
+        'post',
+        `/users/${created.body.id}/reset-password`,
+        manager,
+      );
+      expect(reset.headers['cache-control']).toBe('no-store');
     });
   });
 
