@@ -70,12 +70,20 @@ export class TeamsService {
   async update(viewerId: string, id: string, dto: UpdateTeamDto) {
     const team = await this.getLedBy(viewerId, id);
     if (dto.managerId) await this.assertIsManager(dto.managerId);
+    const managerId = dto.managerId ?? team.managerId;
     await uniqueName(() =>
-      this.prisma.orm.Team.where({ id }).update({
-        name: dto.name ?? team.name,
-        description:
-          dto.description === undefined ? team.description : dto.description,
-        managerId: dto.managerId ?? team.managerId,
+      this.prisma.transaction(async (orm) => {
+        await orm.Team.where({ id }).update({
+          name: dto.name ?? team.name,
+          description:
+            dto.description === undefined ? team.description : dto.description,
+          managerId,
+        });
+        // One leads a team or belongs to it, not both.
+        await orm.TeamMember.where({
+          teamId: id,
+          userId: managerId,
+        }).deleteAndCount();
       }),
     );
     return this.detail(id);
