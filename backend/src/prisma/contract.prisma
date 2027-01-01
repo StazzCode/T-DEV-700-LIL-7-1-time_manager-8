@@ -160,9 +160,10 @@ model CorrectionRequest {
   requester          User             @relation("CorrectionRequester", fields: [requesterId], references: [id])
   requestedClockIn   TimestamptzString
   requestedClockOut  TimestamptzString
-  // Hours of the entry when the request was made, empty for a forgotten session.
+  // State of the entry when the request was made, empty for a forgotten session.
   originalClockIn    TimestamptzString?
   originalClockOut   TimestamptzString?
+  originalVerified   Boolean          @default(false)
   reason             String
   status             CorrectionStatus @default(pending)
   reviewerId         String?

@@ -139,6 +139,37 @@ describe('correction requests (e2e)', () => {
     }
   });
 
+  it('does not overwrite an entry confirmed since the request (R-07)', async () => {
+    const long = await entry(
+      employee,
+      '2026-03-23T06:00:00Z',
+      '2026-03-23T19:00:00Z',
+    );
+    const body = { timeEntryId: long.id, ...hours('2026-03-23') };
+    const { body: old } = await ask(body).expect(201);
+    await t
+      .call('patch', `/time-entries/${long.id}/verify`, manager)
+      .expect(200);
+    await review(old.id, { status: 'approved' }).expect(409);
+    await review(old.id, { status: 'rejected' }).expect(200);
+    // Asked with the confirmation already known, it can be approved.
+    const { body: again } = await ask(body).expect(201);
+    await review(again.id, { status: 'approved' }).expect(200);
+  });
+
+  it('is not created for an account being deleted', async () => {
+    const person = await t.person();
+    const res = await t.whileChanging(
+      person,
+      (orm) =>
+        orm.User.where({ id: person.id }).updateAndCount({
+          deletedAt: new Date().toISOString(),
+        }),
+      ask(hours('2026-03-24'), person),
+    );
+    expect(res.status).toBe(404);
+  });
+
   it('can be approved after the person closed the forgotten session to start a new one', async () => {
     const person = await t.person();
     const boss = await t.person('manager');
@@ -148,7 +179,17 @@ describe('correction requests (e2e)', () => {
       { timeEntryId: open.id, ...hours('2026-03-19') },
       person,
     ).expect(201);
-    await t.call('post', '/time-entries/clock-out', person).expect(200);
+    const { body: out } = await t
+      .call('post', '/time-entries/clock-out', person)
+      .expect(200);
+    // The manager sees both: nothing at the time of the request, closed since.
+    const list = await t
+      .call('get', '/corrections?scope=team', boss)
+      .expect(200);
+    expect(list.body.data[0]).toMatchObject({
+      currentClockOut: null,
+      entryClockOut: out.clockOut,
+    });
     await review(body.id, { status: 'approved' }, boss).expect(200);
   });
 

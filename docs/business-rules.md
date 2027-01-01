@@ -18,7 +18,7 @@ Toute modification d'une règle passe par une PR qui met à jour ce fichier et l
 | R-01 | Un employé a au plus une session ouverte. Pointer une arrivée avec une session ouverte renvoie `409`. | Index unique partiel en base |
 | R-02 | Pointer un départ sans session ouverte renvoie `409`. | Service time-entries |
 | R-03 | L'heure de pointage est celle du serveur. Le client n'envoie jamais d'heure. | `DEFAULT now()`, DTO sans date |
-| R-11 | Un pointage n'est jamais modifié sans trace. L'employé demande une correction, que son manager valide. Le manager peut aussi saisir ou corriger directement un pointage de son équipe, avec un motif obligatoire et 24 h au plus. Dans tous les cas, le journal d'audit garde les horaires avant et après. Une demande n'est traitée qu'une fois, et n'écrase jamais une correction faite par un manager depuis son envoi (`409`). | `entry-writer.ts`, tables `correction_requests` et `audit_logs` |
+| R-11 | Un pointage n'est jamais modifié sans trace. L'employé demande une correction, que son manager valide. Le manager peut aussi saisir ou corriger directement un pointage de son équipe, avec un motif obligatoire et 24 h au plus. Dans tous les cas, le journal d'audit garde les horaires avant et après. Une demande n'est traitée qu'une fois, et n'écrase jamais une correction ou une confirmation faite par un manager depuis son envoi (`409`). | `entry-writer.ts`, tables `correction_requests` et `audit_logs` |
 
 Ces quatre règles se testent en e2e, avec la base.
 

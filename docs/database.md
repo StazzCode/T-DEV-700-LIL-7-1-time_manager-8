@@ -60,6 +60,7 @@ erDiagram
     timestamptz requested_clock_out
     timestamptz original_clock_in "horaires au moment de la demande"
     timestamptz original_clock_out
+    boolean original_verified
     varchar reason
     correction_status status
     uuid reviewer_id FK
