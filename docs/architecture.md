@@ -65,6 +65,7 @@ Un module NestJS par domaine :
 | Dossier | Contenu |
 | --- | --- |
 | `src/prisma/` | Contrat Prisma et client de base de données |
+| `src/audit/` | Journal d'audit, écrit dans la transaction du changement |
 | `src/users/` | Utilisateurs, profil, suppression et anonymisation |
 | `src/teams/` | Équipes et membres |
 | `src/time-entries/` | Pointage, historique, saisie et correction par le manager |

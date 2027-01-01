@@ -97,6 +97,7 @@ describe('team time entries (e2e)', () => {
     it.each([
       'from=2026-02-30',
       'from=01/02/2026',
+      'to=9999-12-31',
       'from=2026-03-02&to=2026-03-01',
     ])('refuses %s', async (query) => {
       await t.call('get', `/time-entries?${query}`, manager).expect(400);
@@ -149,14 +150,19 @@ describe('team time entries (e2e)', () => {
     });
 
     it('keeps one of two overlapping sessions sent at the same time (R-08)', async () => {
-      const body = {
-        clockIn: '2026-04-03T08:00:00Z',
-        clockOut: '2026-04-03T12:00:00Z',
-      };
-      const statuses = (await Promise.all([1, 2, 3].map(() => add(body))))
-        .map((r) => r.status)
-        .sort((a, b) => a - b);
-      expect(statuses).toEqual([201, 409, 409]);
+      // Several rounds: without the lock, a single one often passes by luck.
+      for (let round = 0; round < 10; round++) {
+        const body = {
+          clockIn: `2026-04-03T${10 + round}:00:00Z`,
+          clockOut: `2026-04-03T${10 + round}:30:00Z`,
+        };
+        const statuses = (
+          await Promise.all([1, 2, 3, 4, 5].map(() => add(body)))
+        )
+          .map((r) => r.status)
+          .sort((a, b) => a - b);
+        expect(statuses).toEqual([201, 409, 409, 409, 409]);
+      }
     });
 
     it.each([
@@ -165,6 +171,7 @@ describe('team time entries (e2e)', () => {
         '2026-04-04T10:00:00Z',
         '2026-04-04T09:00:00Z',
       ],
+      ['more than 24 hours', '2026-04-04T10:00:00Z', '2026-04-05T10:01:00Z'],
       ['a future end', '2026-04-04T10:00:00Z', '2999-01-01T00:00:00Z'],
       ['a time without offset', '2026-04-04T10:00:00', '2026-04-04T11:00:00Z'],
       ['a missing end', '2026-04-04T10:00:00Z', undefined],
@@ -214,6 +221,76 @@ describe('team time entries (e2e)', () => {
       });
     });
 
+    it('never loses a clock-out sent at the same time', async () => {
+      for (let round = 0; round < 15; round++) {
+        const person = await t.person();
+        await t.team(manager, [person]);
+        const start = new Date(Date.now() - 3_600_000).toISOString();
+        const open = await entry(person, start, null);
+        const [out, corrected] = await Promise.all([
+          t.call('post', '/time-entries/clock-out', person),
+          t.call('patch', `/time-entries/${open.id}`, manager).send({
+            clockIn: start,
+            clockOut: new Date(Date.now() - 1_800_000).toISOString(),
+            reason: 'Départ oublié',
+          }),
+        ]);
+        expect(corrected.status).toBe(200);
+        const log = await db.orm.public.AuditLog.where({
+          entityId: open.id,
+        }).first();
+        const { before } = JSON.parse(log!.changes!) as {
+          before: { clockOut: string | null };
+        };
+        // Either the clock-out came first and is in the log, or it was refused.
+        expect([out.status, before.clockOut]).toEqual(
+          before.clockOut ? [200, out.body.clockOut] : [409, null],
+        );
+      }
+    });
+
+    it('lets two managers correct each other at the same time', async () => {
+      const other = await t.person('manager');
+      await t.team(manager, [other]);
+      await t.team(other, [manager]);
+      const correct = (by: Person, who: Person, hour: number) =>
+        add(
+          {
+            userId: who.id,
+            clockIn: `2026-04-06T${hour}:00:00Z`,
+            clockOut: `2026-04-06T${hour}:30:00Z`,
+          },
+          by,
+        ).then((r) => r.status);
+      for (let hour = 10; hour < 20; hour++) {
+        expect(
+          await Promise.all([
+            correct(manager, other, hour),
+            correct(other, manager, hour),
+          ]),
+        ).toEqual([201, 201]);
+      }
+    });
+
+    it('is refused to an employee', async () => {
+      const own = await entry(
+        employee,
+        '2026-05-06T08:00:00Z',
+        '2026-05-06T09:00:00Z',
+      );
+      await t
+        .call('patch', `/time-entries/${own.id}`, employee)
+        .send({
+          clockIn: '2026-05-06T07:00:00Z',
+          clockOut: '2026-05-06T09:00:00Z',
+          reason: 'x',
+        })
+        .expect(403);
+      await t
+        .call('patch', `/time-entries/${own.id}/verify`, employee)
+        .expect(403);
+    });
+
     it('is refused outside the led teams and on an unknown entry', async () => {
       const foreign = await entry(
         outsider,
@@ -247,6 +324,13 @@ describe('team time entries (e2e)', () => {
         .call('patch', `/time-entries/${long.id}/verify`, manager)
         .expect(200);
       expect(res.body).toMatchObject({ verified: true, suspicious: false });
+      // Confirming again changes nothing, so it is not logged twice.
+      await t
+        .call('patch', `/time-entries/${long.id}/verify`, manager)
+        .expect(200);
+      expect(
+        await db.orm.public.AuditLog.where({ entityId: long.id }).all(),
+      ).toHaveLength(1);
       await t
         .call('patch', `/time-entries/${long.id}/verify`, otherManager)
         .expect(403);

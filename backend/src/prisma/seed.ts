@@ -277,12 +277,14 @@ async function main() {
               requesterId: user.id,
               requestedClockIn: entry.clockIn,
               requestedClockOut: parisToIso(day, 17 * 60 + 30),
+              originalClockIn: entry.clockIn,
               reason:
                 "J'ai oublié de pointer en partant, je suis parti à 17h30.",
             });
           }
           if (corrected) {
             const entry = dayEntries[0];
+            const originalClockIn = entry.clockIn;
             entry.clockIn = parisToIso(day, 8 * 60 + 55);
             entry.source = 'correction';
             corrections.push({
@@ -290,6 +292,8 @@ async function main() {
               requesterId: user.id,
               requestedClockIn: entry.clockIn,
               requestedClockOut: entry.clockOut!,
+              originalClockIn,
+              originalClockOut: entry.clockOut,
               reason: 'Badge oublié le matin, arrivée réelle à 8h55.',
               status: 'approved',
               reviewerId: manager.id,

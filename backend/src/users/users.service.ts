@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { hashPassword } from 'better-auth/crypto';
+import { audit } from '../audit/audit.js';
 import { violatesUnique } from '../prisma/errors.js';
 import { PrismaService, type Orm } from '../prisma/prisma.service.js';
 import { TeamScopeService } from '../teams/team-scope.service.js';
@@ -74,7 +75,7 @@ export class UsersService {
   }
 
   // Public sign-up is closed: the manager hands the generated password over.
-  async create(dto: CreateUserDto) {
+  async create(viewer: Viewer, dto: CreateUserDto) {
     const temporaryPassword = newPassword();
     const password = await hashPassword(temporaryPassword);
     try {
@@ -98,6 +99,9 @@ export class UsersService {
           password,
           updatedAt: new Date().toISOString(),
         });
+        await this.log(orm, viewer, user.id, 'user.created', {
+          role: user.role,
+        });
         return { ...toUser(user), temporaryPassword };
       });
     } catch (e) {
@@ -109,7 +113,9 @@ export class UsersService {
   }
 
   async update(viewer: Viewer, id: string, dto: UpdateUserDto) {
-    return this.prisma.transaction(async (orm) => {
+    return this.prisma.transaction(async (orm, lockUsers) => {
+      await lockUsers(viewer.id, id);
+      await this.assertStillManager(orm, viewer);
       const user = await this.getActive(orm, id);
       if (dto.role && dto.role !== user.role) {
         if (viewer.id === id) {
@@ -118,6 +124,10 @@ export class UsersService {
           );
         }
         if (dto.role === 'employee') await this.assertLeadsNoTeam(orm, id);
+        await this.log(orm, viewer, id, 'user.role_changed', {
+          before: user.role,
+          after: dto.role,
+        });
       }
 
       const firstName = dto.firstName ?? user.firstName;
@@ -142,9 +152,20 @@ export class UsersService {
         'Vous ne pouvez pas supprimer votre propre compte.',
       );
     }
-    return this.prisma.transaction(async (orm) => {
+    return this.prisma.transaction(async (orm, lockUsers) => {
+      await lockUsers(viewer.id, id);
+      await this.assertStillManager(orm, viewer);
       await this.getActive(orm, id);
       await this.assertLeadsNoTeam(orm, id);
+      // Nobody could close it once the account is gone.
+      const open = orm.TimeEntry.where({ userId: id }).where((e) =>
+        e.clockOut.isNull(),
+      );
+      if (await open.first()) {
+        throw new ConflictException(
+          "Cette personne a une session de pointage ouverte : fermez-la d'abord.",
+        );
+      }
 
       const deletedAt = new Date().toISOString();
       await orm.User.where({ id }).update({
@@ -159,14 +180,18 @@ export class UsersService {
       await orm.Session.where({ userId: id }).deleteAndCount();
       await orm.Account.where({ userId: id }).deleteAndCount();
       await orm.TeamMember.where({ userId: id }).deleteAndCount();
+      await eraseReasons(orm, id);
+      await this.log(orm, viewer, id, 'user.deleted');
       return { id, deletedAt };
     });
   }
 
-  async resetPassword(id: string) {
+  async resetPassword(viewer: Viewer, id: string) {
     const temporaryPassword = newPassword();
     const password = await hashPassword(temporaryPassword);
-    return this.prisma.transaction(async (orm) => {
+    return this.prisma.transaction(async (orm, lockUsers) => {
+      await lockUsers(viewer.id, id);
+      await this.assertStillManager(orm, viewer);
       const user = await this.getActive(orm, id);
       if (user.role === 'manager') {
         throw new ForbiddenException(
@@ -189,8 +214,35 @@ export class UsersService {
         });
       }
       await orm.Session.where({ userId: id }).deleteAndCount();
+      await this.log(orm, viewer, id, 'user.password_reset');
       return { temporaryPassword };
     });
+  }
+
+  // No personal data in `changes`: the log is kept after an account is anonymized.
+  private log(
+    orm: Orm,
+    viewer: Viewer,
+    id: string,
+    action: string,
+    changes: object = {},
+  ) {
+    return audit(orm, {
+      actorId: viewer.id,
+      action,
+      entity: 'User',
+      entityId: id,
+      changes,
+    });
+  }
+
+  // The session was checked before the lock: a colleague may have just demoted the viewer.
+  // Without this, two managers demoting each other would leave none.
+  private async assertStillManager(orm: Orm, viewer: Viewer) {
+    const row = await orm.User.first({ id: viewer.id });
+    if (row?.role !== 'manager' || row.deletedAt) {
+      throw new ForbiddenException("Vous n'avez plus le rôle manager.");
+    }
   }
 
   private async getActive(orm: Orm, id: string) {
@@ -207,5 +259,24 @@ export class UsersService {
         "Cette personne dirige encore une équipe : confiez-la d'abord à un autre manager.",
       );
     }
+  }
+}
+
+// The hours are kept, not what the person wrote about them: it can tell about their life.
+async function eraseReasons(orm: Orm, userId: string) {
+  const requests = orm.CorrectionRequest.where({ requesterId: userId });
+  await requests.where({ status: 'pending' }).deleteAndCount();
+  await requests.updateAndCount({ reason: '', reviewComment: null });
+
+  const entries = await orm.TimeEntry.where({ userId }).select('id').all();
+  const events = await orm.AuditLog.where({ entity: 'TimeEntry' })
+    .where((a) => a.entityId.in(entries.map((e) => e.id)))
+    .all();
+  for (const { id, changes } of events) {
+    const details = JSON.parse(changes ?? '{}') as { reason?: string };
+    if (!details.reason) continue;
+    await orm.AuditLog.where({ id }).updateAndCount({
+      changes: JSON.stringify({ ...details, reason: null }),
+    });
   }
 }

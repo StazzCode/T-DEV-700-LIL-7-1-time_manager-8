@@ -89,6 +89,67 @@ describe('correction requests (e2e)', () => {
     expect(
       await db.orm.public.TimeEntry.first({ id: done.timeEntryId }),
     ).toMatchObject({ userId: employee.id, source: 'correction' });
+    // Still a forgotten session to whoever reads the request later.
+    expect(done).toMatchObject({ currentClockIn: null, currentClockOut: null });
+  });
+
+  it('keeps showing the hours it was about once approved', async () => {
+    const row = await entry(
+      employee,
+      '2026-03-16T09:00:00Z',
+      '2026-03-16T10:00:00Z',
+    );
+    const { body } = await ask({ timeEntryId: row.id, ...hours('2026-03-16') });
+    const { body: done } = await review(body.id, { status: 'approved' }).expect(
+      200,
+    );
+    expect(done).toMatchObject({
+      currentClockIn: '2026-03-16T09:00:00.000Z',
+      currentClockOut: '2026-03-16T10:00:00.000Z',
+      ...hours('2026-03-16'),
+    });
+  });
+
+  it('does not overwrite an entry corrected since the request', async () => {
+    const closed = await entry(
+      employee,
+      '2026-03-17T08:00:00Z',
+      '2026-03-17T10:00:00Z',
+    );
+    const open = await entry(employee, '2026-03-18T08:00:00Z', null);
+    for (const [row, day] of [
+      [closed, '2026-03-17'],
+      [open, '2026-03-18'],
+    ] as const) {
+      const { body } = await ask({ timeEntryId: row.id, ...hours(day) });
+      await t
+        .call('patch', `/time-entries/${row.id}`, manager)
+        .send({
+          clockIn: `${day}T08:00:00Z`,
+          clockOut: `${day}T11:00:00Z`,
+          reason: 'Vu sur place',
+        })
+        .expect(200);
+      await review(body.id, { status: 'approved' }).expect(409);
+      const after = await db.orm.public.TimeEntry.first({ id: row.id });
+      expect(new Date(after!.clockOut!).toISOString()).toBe(
+        `${day}T11:00:00.000Z`,
+      );
+      await review(body.id, { status: 'rejected' }).expect(200);
+    }
+  });
+
+  it('can be approved after the person closed the forgotten session to start a new one', async () => {
+    const person = await t.person();
+    const boss = await t.person('manager');
+    await t.team(boss, [person]);
+    const open = await entry(person, '2026-03-19T08:00:00Z', null);
+    const { body } = await ask(
+      { timeEntryId: open.id, ...hours('2026-03-19') },
+      person,
+    ).expect(201);
+    await t.call('post', '/time-entries/clock-out', person).expect(200);
+    await review(body.id, { status: 'approved' }, boss).expect(200);
   });
 
   it('leaves the entry as it was when rejected', async () => {
@@ -133,6 +194,49 @@ describe('correction requests (e2e)', () => {
     expect(statuses).toEqual([200, 409]);
     await review(body.id, { status: 'rejected' }).expect(409);
   });
+
+  it.each([
+    ['approved', 'rejected'],
+    ['approved', 'approved'],
+  ])(
+    'is %s or %s, never both at once',
+    async (one, two) => {
+      const boss = await t.person('manager');
+      for (let round = 0; round < 10; round++) {
+        const person = await t.person();
+        await t.team(boss, [person]);
+        const row = await entry(
+          person,
+          '2026-03-20T09:00:00Z',
+          '2026-03-20T10:00:00Z',
+        );
+        const { body } = await ask(
+          { timeEntryId: row.id, ...hours('2026-03-20') },
+          person,
+        );
+        const answers = await Promise.all([
+          review(body.id, { status: one }, boss),
+          review(body.id, { status: two }, boss),
+        ]);
+        expect(answers.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+          200, 409,
+        ]);
+        const { status } = (await db.orm.public.CorrectionRequest.first({
+          id: body.id,
+        }))!;
+        expect(status).toBe(answers.find((r) => r.status === 200)!.body.status);
+        // The entry and the log follow the decision that was kept.
+        const applied = status === 'approved' ? 1 : 0;
+        expect(
+          (await db.orm.public.TimeEntry.first({ id: row.id }))!.source,
+        ).toBe(applied ? 'correction' : 'web');
+        expect(
+          await db.orm.public.AuditLog.where({ entityId: row.id }).all(),
+        ).toHaveLength(applied);
+      }
+    },
+    30_000,
+  );
 
   it('stays pending when the approval would overlap another entry (R-08)', async () => {
     await entry(employee, '2026-03-09T09:00:00Z', '2026-03-09T10:00:00Z');
