@@ -108,6 +108,8 @@ jobs:
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+          # Never reuse a cached `apk upgrade`: it would miss the Alpine fixes published since.
+          no-cache-filters: prod
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}
       # trivy 0.77.0, fixable vulnerabilities only. Dated exceptions go to .trivyignore.yaml.
