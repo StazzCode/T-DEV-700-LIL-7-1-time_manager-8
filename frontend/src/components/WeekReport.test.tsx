@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMyReport, type Period, type UserReport } from '../api/reports'
@@ -64,5 +64,19 @@ describe('WeekReport', () => {
     expect(days).toHaveLength(7)
     expect(days[0]).toHaveAccessibleName(/^lundi .* : 7 h 00$/)
     expect(within(chart).getAllByRole('row', { hidden: true })).toHaveLength(8)
+  })
+
+  it('se parcourt aux flèches, avec un seul arrêt de tabulation', async () => {
+    render(<WeekReport />)
+    const days = within(await screen.findByRole('figure', { name: 'Heures par jour' })).getAllByRole('img')
+    expect(days.filter((day) => day.getAttribute('tabindex') === '0')).toEqual([days[0]])
+    const user = userEvent.setup()
+    act(() => days[0]!.focus())
+    await user.keyboard('{ArrowRight}{ArrowRight}')
+    expect(days[2]).toHaveFocus()
+    await user.keyboard('{End}{ArrowRight}')
+    expect(days[6]).toHaveFocus()
+    await user.keyboard('{Home}{ArrowLeft}')
+    expect(days[0]).toHaveFocus()
   })
 })
