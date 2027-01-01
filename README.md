@@ -1,24 +1,32 @@
 # Time Manager
 
-Monorepo : `backend/` (NestJS + Prisma, port 3000) et `frontend/` (Vite, port 5173).
-Base de données : [Neon](https://console.neon.tech/app/projects/small-moon-01415420/branches/br-orange-brook-b1mtti52) (hébergées, aucun conteneur de DB local).
+Monorepo : `backend/` (NestJS + Prisma), `frontend/` (React + Vite) et `proxy/` (Caddy, seul point d'entrée).
+Base de données : PostgreSQL en conteneur en dev, [Neon](https://console.neon.tech/app/projects/small-moon-01415420/branches/br-orange-brook-b1mtti52) en production. Détails dans [docs/](docs/architecture.md).
 
 ## Prérequis
 
-- Docker + Docker Compose v2
-- Un projet Neon (URLs de connexion)
+- Docker + Docker Compose v2 (ou `podman compose`)
+- Hors conteneurs : Node 24 et npm 11 (`npm ci` échoue avec npm 10)
 
 ## Lancer le projet
 
 ```bash
-cp backend/.env.example backend/.env   # puis remplir les valeurs (voir ci-dessous)
+cp backend/.env.example backend/.env   # puis remplir BETTER_AUTH_SECRET (voir ci-dessous)
 docker compose up --build
 ```
 
-| Service  | URL                   |
-| -------- | --------------------- |
-| Frontend | http://localhost:5173 |
-| Backend  | http://localhost:3000 |
+Puis, une fois le backend démarré, charger les données de démo depuis un second terminal :
+
+```bash
+docker compose exec backend npm run seed
+```
+
+| Service  | URL                          |
+| -------- | ---------------------------- |
+| Frontend | http://localhost:8080        |
+| API      | http://localhost:8080/api/v1 |
+
+Au démarrage, le backend applique le contrat Prisma à la base locale (`prisma db init`, ajouts seulement).
 
 Le code est monté en volume : les modifications sont rechargées à chaud (hot reload), sans rebuild.
 
@@ -26,9 +34,9 @@ Le code est monté en volume : les modifications sont rechargées à chaud (hot 
 
 | Variable              | Rôle                                                     |
 | --------------------- | -------------------------------------------------------- |
-| `DATABASE_URL`        | URL Neon poolée (utilisée par l'app), via `neon env pull` |
+| `DATABASE_URL`        | Base locale `db` par défaut. Pour Neon : URL poolée de la branche `develop` |
 | `BETTER_AUTH_SECRET`  | Signe les cookies de session (voir Secrets)              |
-| `BETTER_AUTH_URL`     | Origine utilisée par le navigateur : `http://localhost:5173` en dev |
+| `BETTER_AUTH_URL`     | Origine utilisée par le navigateur : `http://localhost:8080` en dev |
 
 `.env` n'est jamais commité : ne modifier que `.env.example` pour documenter une nouvelle variable.
 
@@ -46,7 +54,9 @@ docker compose up -d                  # lancer en arrière-plan
 docker compose logs -f backend        # suivre les logs d'un service
 docker compose exec backend sh        # shell dans un conteneur
 docker compose exec backend npm run seed  # données de démo (2 équipes, 22 utilisateurs, 4 semaines de pointages)
+docker compose exec db psql -U timemanager   # console SQL
 docker compose down                   # arrêter et supprimer les conteneurs
+docker compose down -v                # idem, et effacer la base locale
 
 # Après un changement de package.json / package-lock.json
 docker compose up --build -V          # -V : recrée le volume node_modules
@@ -54,13 +64,21 @@ docker compose up --build -V          # -V : recrée le volume node_modules
 # Tests / lint backend
 docker compose exec backend npm test
 docker compose exec backend npm run lint
+# Crée puis supprime ses propres utilisateurs dans la base configurée
+docker compose exec backend npm run test:e2e
+docker compose exec backend npm run test:cov   # unitaires + e2e, seuils : 80 % lignes, 70 % branches
 ```
+
+## Commits
+
+Format `<type>(scope): message` (ou `type(scope): message`), vérifié par commitlint en local et en CI. Pour activer le hook, une seule fois à la racine : `npm ci`.
 
 ## Dépannage
 
-- **Port déjà utilisé** : libérer 3000 / 5173 ou modifier le mapping `ports` dans `docker-compose.yml`.
+- **Port déjà utilisé** : libérer 8080 ou modifier le mapping `ports` dans `docker-compose.yml`.
 - **Module introuvable après `git pull`** : `docker compose up --build -V` (le `node_modules` du conteneur est un volume anonyme).
-- **Le backend ne démarre pas** : vérifier que `.env` existe et que les URLs Neon sont valides.
+- **Le backend ne démarre pas** : vérifier que `backend/.env` existe et contient `BETTER_AUTH_SECRET`, puis lire `docker compose logs backend`.
+- **Contrat Prisma incompatible avec la base locale** (après un changement de branche) : `docker compose down -v`, puis relancer et refaire le seed.
 
 ## Miroir de la CI
 
@@ -79,11 +97,38 @@ git remote -v   # origin doit apparaître en fetch (org) et en push (org + miroi
 - Un merge fait depuis l'interface GitHub de l'organisation n'est pas répercuté sur le miroir. Après un merge : `git pull`, puis `git push`.
 - Le miroir est public : aucun secret dans le code ni dans l'historique.
 
-## Build de production
-
-Les Dockerfiles ont une cible `prod` (non utilisée par `docker-compose.yml`) :
+## Production
 
 ```bash
-docker build --target prod -t time-manager-backend ./backend
-docker build --target prod -t time-manager-frontend ./frontend   # nginx, proxy /api/ vers le backend
+cp .env.example .env   # IMAGE_TAG, SITE_ADDRESS, DATABASE_URL (Neon `production`), secret et URL Better Auth
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
 ```
+
+Le serveur n'a besoin que de `docker-compose.prod.yml`, `proxy/Caddyfile.prod` et `.env`. Il ne construit rien : la CI du miroir publie sur GHCR les images qu'elle a testées et scannées (`ghcr.io/stazzcode/time-manager-backend` et `-frontend`, en amd64).
+
+| Déclencheur sur le miroir | Tag des images |
+| --- | --- |
+| Push sur `main` | SHA complet du commit |
+| Tag Git `v1.2.3` | `v1.2.3` |
+
+- **Revenir en arrière** : remettre l'ancien `IMAGE_TAG`, puis `pull` et `up -d`. Le schéma de la base, lui, ne revient pas en arrière.
+- **Accès aux images** : un paquet GHCR est privé à sa création. Le passer en public (Package settings), ou lancer `docker login ghcr.io` sur le serveur avec un jeton limité à `read:packages`.
+- **Tester la prod en local** : construire les deux images avec le tag `local`, puis mettre `IMAGE_TAG=local`.
+
+```bash
+docker build --target prod -t ghcr.io/stazzcode/time-manager-backend:local ./backend
+docker build --target prod -t ghcr.io/stazzcode/time-manager-frontend:local ./frontend
+```
+
+Seul le proxy est exposé (80 et 443). `SITE_ADDRESS=exemple.fr` active le HTTPS automatique, vide = HTTP seul. Le schéma n'est pas appliqué automatiquement en production.
+
+## Contrôles de sécurité en CI
+
+| Contrôle | Portée | Exceptions |
+| --- | --- | --- |
+| gitleaks | Secrets, tout l'historique Git | `.gitleaksignore` |
+| npm audit | Dépendances de production, niveau high et plus | aucune |
+| Trivy | Images de production, high et critical corrigeables | `.trivyignore.yaml`, avec date d'expiration |
+| hadolint | Dockerfiles | aucune |
+| CodeQL | Code TypeScript et workflows | onglet Security du miroir |

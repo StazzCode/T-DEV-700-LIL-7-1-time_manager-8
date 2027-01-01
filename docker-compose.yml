@@ -1,22 +1,59 @@
 services:
+  proxy:
+    image: caddy:2-alpine
+    ports: ["8080:8080"]
+    volumes:
+      - ./proxy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+    depends_on: [backend, frontend]
+
   backend:
     build:
       context: ./backend
       target: dev
     env_file: backend/.env
-    ports: ["3000:3000"]
+    # Applique le contrat à la base locale seulement : une branche Neon est partagée,
+    # l'initialiser depuis une branche Git en retard la re-signerait avec un ancien contrat.
+    command:
+      - sh
+      - -c
+      - |
+        case "$$DATABASE_URL" in
+          *@db:5432/*) npx prisma db init --yes || exit 1 ;;
+        esac
+        exec npm run start:dev
     volumes:
       - ./backend:/app
       - /app/node_modules
+    networks: [default, data]
+    depends_on:
+      db: { condition: service_healthy }
 
   frontend:
     build:
       context: ./frontend
       target: dev
-    environment:
-      API_URL: http://backend:3000
-    ports: ["5173:5173"]
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    depends_on: [backend]
+
+  # Identifiants de dev : la base n'est joignable que depuis le réseau interne.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: timemanager
+      POSTGRES_PASSWORD: timemanager
+      POSTGRES_DB: timemanager
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U timemanager -d timemanager"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+networks:
+  data:
+    internal: true
+
+volumes:
+  pgdata:
