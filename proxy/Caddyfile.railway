@@ -1,0 +1,27 @@
+# Railway termine le HTTPS devant ce proxy.
+{
+	auto_https off
+	admin off
+}
+
+(upstream) {
+	# Un service en veille met quelques secondes à se réveiller : réessayer au lieu de renvoyer une 502.
+	lb_try_duration 20s
+	# Vraie IP du client, fournie par Railway : Better Auth limite les tentatives par IP.
+	header_up X-Forwarded-For {header.X-Real-IP}
+}
+
+:8080 {
+	encode gzip
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy {$BACKEND_HOST}:3000 {
+			import upstream
+		}
+	}
+	handle {
+		reverse_proxy {$FRONTEND_HOST}:8080 {
+			import upstream
+		}
+	}
+}
