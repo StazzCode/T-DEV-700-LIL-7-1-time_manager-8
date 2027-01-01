@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/client'
@@ -74,10 +74,28 @@ describe('TimeClock', () => {
     expect(clockOut).toHaveBeenCalledTimes(1)
   })
 
-  it('signale un chargement impossible', async () => {
-    vi.mocked(getCurrent).mockRejectedValue(new TypeError('Failed to fetch'))
+  it('bloque le bouton jusqu’au nouvel état, puis signale un état qui n’a pas pu être relu', async () => {
+    let fail: (error: Error) => void = () => undefined
+    vi.mocked(getCurrent)
+      .mockResolvedValueOnce(IDLE)
+      .mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+    vi.mocked(clockIn).mockResolvedValue(ENTRY)
+    render(<TimeClock />)
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Pointer l’arrivée' }))
+    expect(await screen.findByText('Arrivée pointée.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pointer l’arrivée' })).toBeDisabled()
+
+    act(() => fail(new TypeError('Failed to fetch')))
+    expect(await screen.findByRole('alert')).toHaveTextContent('plus à jour')
+  })
+
+  it('signale un chargement impossible et permet de réessayer', async () => {
+    vi.mocked(getCurrent).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(IDLE)
     render(<TimeClock />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger votre pointage.')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByRole('button', { name: 'Pointer l’arrivée' })).toBeInTheDocument()
   })
 })

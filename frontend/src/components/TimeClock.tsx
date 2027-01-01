@@ -54,16 +54,20 @@ export function TimeClock() {
       // 409 : par exemple « Vous avez déjà une session en cours. » (message renvoyé par le backend).
       setMessage(error instanceof ApiError ? error.message : 'Action impossible, réessayez.')
     } finally {
-      setPending(false)
+      // Le bouton reste bloqué jusqu'au nouvel état : sinon un second clic pointerait deux fois.
       await refresh()
+      setPending(false)
     }
   }
 
   if (!state) {
     return loadFailed ? (
-      <p role="alert" className="alert">
-        Impossible de charger votre pointage.
-      </p>
+      <div role="alert" className="alert">
+        <p>Impossible de charger votre pointage.</p>
+        <button type="button" className="btn btn--secondary" onClick={refresh}>
+          Réessayer
+        </button>
+      </div>
     ) : (
       <output>Chargement du pointage…</output>
     )
@@ -111,6 +115,11 @@ export function TimeClock() {
       </dl>
 
       <output className="time-clock__message">{message}</output>
+      {loadFailed && (
+        <p role="alert" className="alert">
+          Votre pointage affiché n’est peut-être plus à jour. Rechargez la page.
+        </p>
+      )}
     </section>
   )
 }
