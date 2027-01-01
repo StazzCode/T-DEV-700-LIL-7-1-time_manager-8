@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -95,7 +95,7 @@ describe('HistoryPage', () => {
 
 describe('demande de correction', () => {
   it('préremplit les horaires à l’heure de Paris et envoie la demande en UTC', async () => {
-    vi.mocked(getHistory).mockResolvedValue(page([entry('a')], 1))
+    vi.mocked(getHistory).mockResolvedValue(page([entry('a', { clockIn: '2026-10-06T07:00:42Z' })], 1))
     vi.mocked(requestCorrection).mockResolvedValue({} as Correction)
     render(<HistoryPage />)
     const user = userEvent.setup()
@@ -109,7 +109,7 @@ describe('demande de correction', () => {
     expect(await screen.findByText('Demande envoyée à votre manager.')).toBeInTheDocument()
     expect(requestCorrection).toHaveBeenCalledWith({
       timeEntryId: 'a',
-      requestedClockIn: '2026-10-06T07:00:00.000Z',
+      requestedClockIn: '2026-10-06T07:00:42Z',
       requestedClockOut: '2026-10-06T16:00:00.000Z',
       reason: 'Sortie oubliée',
     })
@@ -157,5 +157,36 @@ describe('demande de correction', () => {
 
     expect(await screen.findByText('Demande en attente')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Corriger la session/ })).not.toBeInTheDocument()
+  })
+
+  it('rend le focus au titre quand l’envoi retire le bouton qui avait ouvert la fenêtre', async () => {
+    vi.mocked(getHistory).mockResolvedValue(page([entry('a')], 1))
+    vi.mocked(requestCorrection).mockResolvedValue({} as Correction)
+    render(
+      <main>
+        <HistoryPage />
+      </main>,
+    )
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /Corriger la session/ }))
+    vi.mocked(listCorrections).mockResolvedValue({
+      data: [{ timeEntryId: 'a' } as Correction],
+      meta: { page: 1, pageSize: 100, total: 1 },
+    })
+    await user.type(screen.getByLabelText('Motif'), 'Oubli')
+    await user.click(screen.getByRole('button', { name: 'Envoyer la demande' }))
+
+    expect(await screen.findByText('Demande en attente')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Historique' })).toHaveFocus())
+  })
+
+  it('recule d’une page quand la dernière est devenue vide', async () => {
+    vi.mocked(getHistory)
+      .mockResolvedValueOnce(page([entry('a')], 21))
+      .mockResolvedValueOnce(page([], 20, 2))
+      .mockResolvedValue(page([entry('a')], 20))
+    render(<HistoryPage />)
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Suivant' }))
+    await waitFor(() => expect(getHistory).toHaveBeenLastCalledWith(1, 20))
   })
 })

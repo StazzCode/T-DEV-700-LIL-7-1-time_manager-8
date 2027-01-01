@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 interface Props {
   label: string
   page: number
@@ -8,6 +10,11 @@ interface Props {
 
 export function Pager({ label, page, pageSize, total, onChange }: Props) {
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
+  // La dernière ligne d'une page peut disparaître : on recule au lieu d'afficher une page vide.
+  useEffect(() => {
+    if (page > lastPage) onChange(lastPage)
+  }, [page, lastPage, onChange])
+
   if (lastPage === 1 && page === 1) return null
   return (
     <nav className="pager" aria-label={label}>

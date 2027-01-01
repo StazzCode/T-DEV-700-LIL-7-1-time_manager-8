@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { focusTitle } from '../lib/focusTitle'
 
 interface Props {
   title: string
@@ -22,7 +23,8 @@ export function Dialog({ title, onClose, children }: Props) {
     if (!dialog.open) dialog.showModal()
     return () => {
       dialog.close()
-      if (opener instanceof HTMLElement) opener.focus()
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      else focusTitle()
     }
   }, [])
 
