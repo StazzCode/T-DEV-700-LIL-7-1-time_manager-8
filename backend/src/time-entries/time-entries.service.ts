@@ -9,6 +9,7 @@ import {
   localDate,
   weeklyMinutes,
 } from '../reports/calc/time-calc.js';
+import { getActive } from '../users/active-user.js';
 import { parse, toApi } from './time-entry.view.js';
 
 const MINUTE = 60_000;
@@ -31,6 +32,7 @@ export class TimeEntriesService {
     try {
       return await this.prisma.transaction(async (orm, lockUsers) => {
         await lockUsers(userId);
+        await getActive(orm, userId);
         const now = new Date();
         const row = await orm.TimeEntry.create({
           userId,
