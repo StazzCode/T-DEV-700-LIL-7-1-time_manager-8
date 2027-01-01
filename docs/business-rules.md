@@ -18,9 +18,17 @@ Toute modification d'une règle passe par une PR qui met à jour ce fichier et l
 | R-01 | Un employé a au plus une session ouverte. Pointer une arrivée avec une session ouverte renvoie `409`. | Index unique partiel en base |
 | R-02 | Pointer un départ sans session ouverte renvoie `409`. | Service time-entries |
 | R-03 | L'heure de pointage est celle du serveur. Le client n'envoie jamais d'heure. | `DEFAULT now()`, DTO sans date |
-| R-11 | Un pointage n'est jamais modifié sans trace. L'employé demande une correction, que son manager valide. Le manager peut aussi saisir ou corriger directement un pointage de son équipe, avec un motif obligatoire. Dans tous les cas, le journal d'audit garde les horaires avant et après. | `entry-writer.ts`, tables `correction_requests` et `audit_logs` |
+| R-11 | Un pointage n'est jamais modifié sans trace. L'employé demande une correction, que son manager valide. Le manager peut aussi saisir ou corriger directement un pointage de son équipe, avec un motif obligatoire et 24 h au plus. Dans tous les cas, le journal d'audit garde les horaires avant et après. | `entry-writer.ts`, tables `correction_requests` et `audit_logs` |
 
 Ces quatre règles se testent en e2e, avec la base.
+
+## Comptes et équipes
+
+- Un manager administre **tous** les comptes : il crée, modifie et supprime n'importe quelle personne, et peut donc rattacher n'importe quel employé à son équipe ou changer le rôle d'un collègue.
+- Il ne modifie que les équipes qu'il dirige, et ne voit les pointages que de leurs membres.
+- Le contrôle se fait a posteriori par le journal d'audit : création et suppression de compte, changement de rôle, réinitialisation de mot de passe, arrivée et départ d'un membre, changement de manager et suppression d'équipe y sont inscrits avec leur auteur, sans donnée personnelle.
+- On ne supprime pas le compte d'une personne encore pointée : sa session est d'abord fermée.
+- Il reste toujours au moins un manager : personne ne change son propre rôle ni ne supprime son propre compte.
 
 ## Calcul des heures
 
@@ -60,6 +68,7 @@ Ces quatre règles se testent en e2e, avec la base.
 | Paramètre | Valeur | Règle |
 | --- | --- | --- |
 | Fuseau de l'entreprise | `Europe/Paris` | R-04 |
-| Durée max d'une session | 12 h | R-07 |
+| Durée au-delà de laquelle une session est suspecte | 12 h | R-07 |
+| Durée max d'un pointage saisi ou corrigé | 24 h | R-11 |
 | Tolérance de retard | 5 min | R-09 |
 | Contrat par défaut | 35 h / semaine | R-10 |
