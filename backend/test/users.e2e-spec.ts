@@ -22,14 +22,12 @@ describe('users (e2e)', () => {
   afterAll(() => t?.stop());
 
   const create = async (body: object = {}) => {
-    const res = await t
-      .call('post', '/users', manager)
-      .send({
-        email: newEmail(),
-        firstName: 'Ada',
-        lastName: 'Byron',
-        ...body,
-      });
+    const res = await t.call('post', '/users', manager).send({
+      email: newEmail(),
+      firstName: 'Ada',
+      lastName: 'Byron',
+      ...body,
+    });
     if (res.status === 201) t.track(res.body.id);
     return res;
   };

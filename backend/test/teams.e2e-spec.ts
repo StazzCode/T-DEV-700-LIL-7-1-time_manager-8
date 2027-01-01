@@ -111,6 +111,22 @@ describe('teams (e2e)', () => {
     await t.call('patch', path, manager).send({}).expect(403);
   });
 
+  it('no longer counts a member who becomes the manager', async () => {
+    const team = await t.team(manager, [employee]);
+    const promoted = await t.person('manager');
+    const path = `/teams/${team.id}`;
+    await t
+      .call('post', `${path}/members`, manager)
+      .send({ userId: promoted.id })
+      .expect(201);
+    const res = await t
+      .call('patch', path, manager)
+      .send({ managerId: promoted.id })
+      .expect(200);
+    expect(res.body.manager.id).toBe(promoted.id);
+    expect(res.body.members.map((m: Person) => m.id)).toEqual([employee.id]);
+  });
+
   it('deletes a team without deleting its members', async () => {
     const team = await t.team(manager, [employee]);
     await t.call('delete', `/teams/${team.id}`, manager).expect(204);
