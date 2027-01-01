@@ -1,26 +1,48 @@
-import { IsEmail, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsEmail,
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { IfDefined, Trim } from '../../common/validation.js';
 
 export class CreateUserDto {
+  // Better Auth looks emails up in lower case.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   email!: string;
 
+  @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   firstName!: string;
 
+  @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   lastName!: string;
 
   @IsOptional()
+  @Trim()
   @IsString()
-  phone?: string;
+  @MaxLength(30)
+  phone?: string | null;
 
-  @IsOptional()
+  @IfDefined()
   @IsIn(['employee', 'manager'])
   role?: 'employee' | 'manager';
 
-  @IsOptional()
+  @IfDefined()
   @IsNumber()
   @Min(0)
   @Max(48)
