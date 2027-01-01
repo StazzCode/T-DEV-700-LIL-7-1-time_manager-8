@@ -269,6 +269,15 @@ describe('users (e2e)', () => {
       expect(detail.body.members).toEqual([]);
     });
 
+    it('waits for the person to clock out', async () => {
+      const person = await t.person();
+      await t.team(manager, [person]);
+      await t.call('post', '/time-entries/clock-in', person).expect(201);
+      await t.call('delete', `/users/${person.id}`, manager).expect(409);
+      await t.call('post', '/time-entries/clock-out', person).expect(200);
+      await t.call('delete', `/users/${person.id}`, manager).expect(200);
+    });
+
     it('refuses to delete oneself or a manager who still leads a team', async () => {
       const admin = await t.person('manager');
       await t.call('delete', `/users/${admin.id}`, admin).expect(409);

@@ -20,11 +20,19 @@ interface EntryWrite extends Times {
   reason: string;
 }
 
+// Longer is a typing mistake: no one works a day and a night in a row.
+const MAX_DURATION_MS = 24 * 3_600_000;
+
 const iso = (value: string) => new Date(value).toISOString();
 
 export function checkTimes({ clockIn, clockOut }: Times) {
   if (Date.parse(clockOut) <= Date.parse(clockIn)) {
     throw new BadRequestException("Le départ doit être après l'arrivée.");
+  }
+  if (Date.parse(clockOut) - Date.parse(clockIn) > MAX_DURATION_MS) {
+    throw new BadRequestException(
+      'Un pointage ne peut pas dépasser 24 heures.',
+    );
   }
   if (Date.parse(clockOut) > Date.now()) {
     throw new BadRequestException('Le départ ne peut pas être dans le futur.');
@@ -41,7 +49,7 @@ export async function writeEntry(
   checkTimes(times);
   const after = { clockIn: iso(times.clockIn), clockOut: iso(times.clockOut) };
 
-  // Clock-ins reference the user row, so they wait for this lock too.
+  // Clock-ins and clock-outs take this lock too.
   await lockUsers(userId);
 
   const entries = orm.TimeEntry.where({ userId });

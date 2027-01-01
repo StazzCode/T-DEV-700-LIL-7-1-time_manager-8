@@ -26,14 +26,18 @@ export class TimeEntriesService {
   }
 
   // R-01, R-03: the time comes from the server, the unique index settles concurrent clicks.
+  // The lock is the one of `writeEntry`: a clock-in or clock-out never crosses a correction.
   async clockIn(userId: string) {
-    const now = new Date();
     try {
-      const row = await this.prisma.client.orm.public.TimeEntry.create({
-        userId,
-        clockIn: now.toISOString(),
+      return await this.prisma.transaction(async (orm, lockUsers) => {
+        await lockUsers(userId);
+        const now = new Date();
+        const row = await orm.TimeEntry.create({
+          userId,
+          clockIn: now.toISOString(),
+        });
+        return toApi(row, now);
       });
-      return toApi(row, now);
     } catch (e) {
       if (violatesUnique(e, 'one_open_entry_per_user')) {
         throw new ConflictException('Vous avez déjà une session en cours.');
@@ -44,12 +48,16 @@ export class TimeEntriesService {
 
   // R-02
   async clockOut(userId: string) {
-    const now = new Date();
-    const row = await this.mine(userId)
-      .where((e) => e.clockOut.isNull())
-      .update({ clockOut: now.toISOString() });
-    if (!row) throw new ConflictException('Aucune session en cours.');
-    return toApi(row, now);
+    return this.prisma.transaction(async (orm, lockUsers) => {
+      await lockUsers(userId);
+      const now = new Date();
+      const [row] = await orm.TimeEntry.where({ userId })
+        .where((e) => e.clockOut.isNull())
+        .where((e) => e.clockIn.lt(now.toISOString()))
+        .updateAll({ clockOut: now.toISOString() });
+      if (!row) throw new ConflictException('Aucune session en cours.');
+      return toApi(row, now);
+    });
   }
 
   async current(userId: string) {

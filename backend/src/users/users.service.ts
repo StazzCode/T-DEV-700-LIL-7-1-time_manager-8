@@ -157,6 +157,15 @@ export class UsersService {
       await this.assertStillManager(orm, viewer);
       await this.getActive(orm, id);
       await this.assertLeadsNoTeam(orm, id);
+      // Nobody could close it once the account is gone.
+      const open = orm.TimeEntry.where({ userId: id }).where((e) =>
+        e.clockOut.isNull(),
+      );
+      if (await open.first()) {
+        throw new ConflictException(
+          "Cette personne a une session de pointage ouverte : fermez-la d'abord.",
+        );
+      }
 
       const deletedAt = new Date().toISOString();
       await orm.User.where({ id }).update({

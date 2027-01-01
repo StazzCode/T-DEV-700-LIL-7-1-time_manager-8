@@ -78,16 +78,17 @@ export class TeamEntriesService {
 
   // R-07: the session is long but real, it counts again.
   async verify(managerId: string, id: string) {
-    await this.getSupervised(managerId, id);
-    await this.prisma.transaction(async (orm) => {
-      const updated = await orm.TimeEntry.where({ id })
-        .where((e) => e.clockOut.isNotNull())
-        .update({ verified: true });
-      if (!updated) {
+    const { userId } = await this.getSupervised(managerId, id);
+    await this.prisma.transaction(async (orm, lockUsers) => {
+      await lockUsers(userId);
+      const entry = await orm.TimeEntry.first({ id });
+      if (entry?.verified) return;
+      if (!entry?.clockOut) {
         throw new ConflictException(
           'Cette session est encore ouverte : corrigez-la avec une heure de départ.',
         );
       }
+      await orm.TimeEntry.where({ id }).updateAndCount({ verified: true });
       await audit(orm, {
         actorId: managerId,
         action: 'time_entry.verified',
