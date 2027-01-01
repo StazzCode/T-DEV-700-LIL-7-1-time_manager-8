@@ -7,3 +7,20 @@ vulnerabilities:
   - id: CVE-2026-78661 # golang.org/x/net/html
     paths: [usr/bin/caddy]
     expired_at: 2027-02-15
+  # Go 1.27.5 et x/net 0.64.0, pas encore dans l'image officielle. Cette image ne fait que servir des
+  # fichiers statiques derrière le proxy : ni multipart, ni JSON reçu, ni requête sortante.
+  - id: CVE-2026-97044 # golang.org/x/net et stdlib, conversion IDNA
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15
+  - id: CVE-2026-97048 # net/http et mime/multipart
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15
+  - id: CVE-2026-97049 # mime/multipart
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15
+  - id: CVE-2026-97050 # encoding/json
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15
+  - id: CVE-2026-97053 # net/http, client derrière un proxy HTTPS
+    paths: [usr/bin/caddy]
+    expired_at: 2027-02-15

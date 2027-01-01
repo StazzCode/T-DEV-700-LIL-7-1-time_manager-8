@@ -7,5 +7,9 @@ export default {
       headerCorrespondence: ['type', 'scope', 'subject'],
     },
   },
-  rules: { 'header-max-length': [2, 'always', 100] },
+  rules: {
+    'header-max-length': [2, 'always', 100],
+    // Warning only: earlier commits list routes and constraints on long lines.
+    'body-max-line-length': [1, 'always', 100],
+  },
 };
