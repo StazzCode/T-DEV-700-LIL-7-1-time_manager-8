@@ -10,6 +10,8 @@ export interface Correction {
   requester: UserSummary
   currentClockIn: string | null
   currentClockOut: string | null
+  /** Départ du pointage au moment de la lecture : il diffère si la personne a pointé depuis sa demande. */
+  entryClockOut: string | null
   requestedClockIn: string
   requestedClockOut: string
   reason: string

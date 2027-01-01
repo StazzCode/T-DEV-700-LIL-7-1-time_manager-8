@@ -12,6 +12,7 @@ const correction: Correction = {
   requester: person('Léa', 'Moreau'),
   currentClockIn: '2026-12-14T08:00:00Z',
   currentClockOut: null,
+  entryClockOut: null,
   requestedClockIn: '2026-12-14T08:00:00Z',
   requestedClockOut: '2026-12-14T16:30:00Z',
   reason: 'Sortie oubliée',
@@ -40,6 +41,12 @@ describe('ReviewPage', () => {
     await user.click(screen.getByRole('button', { name: 'Accepter' }))
     expect(await screen.findByText('Demande acceptée.')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'approved' })
+  })
+
+  it('signale un départ pointé depuis la demande', async () => {
+    mockApi({ 'GET /corrections': pageOf([{ ...correction, entryClockOut: '2026-12-14T17:05:00Z' }]) })
+    renderAsManager(<ReviewPage />)
+    expect(await screen.findByText(/le départ a été pointé à 18:05/)).toBeInTheDocument()
   })
 
   it('refuse avec un commentaire', async () => {

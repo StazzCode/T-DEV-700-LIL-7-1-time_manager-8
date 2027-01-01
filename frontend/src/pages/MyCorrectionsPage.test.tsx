@@ -20,6 +20,7 @@ const correction: Correction = {
   requester: person('Léa', 'Moreau', 'employee'),
   currentClockIn: null,
   currentClockOut: null,
+  entryClockOut: null,
   requestedClockIn: '2026-12-14T08:00:00Z',
   requestedClockOut: '2026-12-14T16:30:00Z',
   reason: 'Badge oublié',
