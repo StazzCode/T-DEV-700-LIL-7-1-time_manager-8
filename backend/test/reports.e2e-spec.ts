@@ -112,6 +112,34 @@ describe('reports (e2e)', () => {
     expect(res.body.daily[0]).toEqual({ date: '2026-01-05', minutes: 900 });
   });
 
+  it('ignores the weeks before someone arrived', async () => {
+    const newcomer = await t.person();
+    const res = await t
+      .call('get', '/reports/me?from=2026-01-05&to=2026-01-18', newcomer)
+      .expect(200);
+    expect(
+      res.body.weekly.map(
+        (w: { contractGapMinutes: number | null }) => w.contractGapMinutes,
+      ),
+    ).toEqual([null, null]);
+    // The first entry counts as an arrival: accounts can be created after it.
+    const veteran = await t
+      .call('get', '/reports/me?from=2026-01-05&to=2026-01-18', partTime)
+      .expect(200);
+    expect(veteran.body.weekly[1].contractGapMinutes).toBe(60 - 420);
+  });
+
+  it('has no daily average over a weekend', async () => {
+    const res = await t
+      .call(
+        'get',
+        `/reports/teams/${teamId}?from=2026-01-10&to=2026-01-11`,
+        manager,
+      )
+      .expect(200);
+    expect(res.body.averageDailyMinutes).toBeNull();
+  });
+
   it('answers for a team without members', async () => {
     const empty = await t.team(manager);
     const res = await t

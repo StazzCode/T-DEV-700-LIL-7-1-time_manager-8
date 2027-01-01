@@ -51,16 +51,16 @@ export class ReportsService {
 
     const totalMinutes = sum(people.map((p) => p.totalMinutes));
     const { from, to } = period;
+    const openDays = workingDays(from, to);
     return {
       team: { id: teamId, name: team!.name },
       ...period,
       totalMinutes,
       // R-13
-      averageDailyMinutes: teamAverage(
-        totalMinutes,
-        people.length,
-        workingDays(from, to),
-      ),
+      // A weekend alone has no working day to share the hours between.
+      averageDailyMinutes: openDays
+        ? teamAverage(totalMinutes, people.length, openDays)
+        : null,
       averageWeeklyMinutes: teamAverage(
         totalMinutes,
         people.length,
@@ -82,13 +82,18 @@ export class ReportsService {
     };
   }
 
-  // One query for everyone, whatever the size of the team.
+  // Two queries for everyone, whatever the size of the team.
   private async peopleReports(
     userIds: string[],
     { from, to }: { from: string; to: string },
   ) {
     const weeks = wholeWeeks(from, to);
     const { since, until } = toInstants(weeks.from, weeks.to);
+    const firstEntries = await this.prisma.orm.TimeEntry.where((e) =>
+      e.userId.in(userIds),
+    )
+      .groupBy('userId')
+      .aggregate((a) => ({ clockIn: a.min('clockIn') }));
     const people = await this.prisma.orm.User.where((u) => u.id.in(userIds))
       .where((u) => u.deletedAt.isNull())
       .include('workSchedules')
@@ -108,12 +113,24 @@ export class ReportsService {
         entries: person.timeEntries.map(parse),
         schedule: person.workSchedules,
         weeklyHours: person.weeklyHours,
+        since: arrival(
+          person.createdAt,
+          firstEntries.find((e) => e.userId === person.id)?.clockIn,
+        ),
         from,
         to,
         now,
       }),
     }));
   }
+}
+
+// The account can be created after the first entries, when hours are imported.
+function arrival(createdAt: string, firstClockIn?: string | null) {
+  const days = [createdAt, firstClockIn ?? createdAt].map((instant) =>
+    localDate(new Date(instant), COMPANY_TZ),
+  );
+  return days[0] < days[1] ? days[0] : days[1];
 }
 
 function toPeriod({ from, to }: ReportQueryDto) {

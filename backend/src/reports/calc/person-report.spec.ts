@@ -15,7 +15,17 @@ const report = (
   entries: Parameters<typeof personReport>[0]['entries'],
   from: string,
   to: string,
-) => personReport({ entries, schedule: [], weeklyHours: 35, from, to, now });
+  since = '2025-01-01',
+) =>
+  personReport({
+    entries,
+    schedule: [],
+    weeklyHours: 35,
+    since,
+    from,
+    to,
+    now,
+  });
 
 describe('personReport', () => {
   it('lists every day of the period, zero included', () => {
@@ -62,6 +72,17 @@ describe('personReport', () => {
     expect(
       report([], '2026-01-19', '2026-01-25').contractGapMinutes,
     ).toBeNull();
+  });
+
+  it('compares to the contract from the first full week of the person', () => {
+    const gaps = (since: string) => {
+      const r = report([], '2026-01-05', '2026-01-18', since);
+      return [...r.weekly, r].map((w) => w.contractGapMinutes);
+    };
+    expect(gaps('2026-01-05')).toEqual([-2100, -2100, -4200]);
+    // Arrived on a Tuesday: that week is not a full one.
+    expect(gaps('2026-01-06')).toEqual([null, -2100, -2100]);
+    expect(gaps('2026-01-19')).toEqual([null, null, null]);
   });
 
   it('counts a long session only once confirmed (R-07)', () => {

@@ -47,7 +47,7 @@ Ces quatre règles se testent en e2e, avec la base.
 | KPI | Définition | Fonction |
 | --- | --- | --- |
 | Ponctualité (R-09) | Jours où la première arrivée est au plus tard à l'heure prévue + 5 min, divisés par les jours travaillés prévus au planning. Sans planning individuel : lundi à vendredi, 09:00. Les jours hors planning (week-end) ne comptent pas. | `punctuality` |
-| Écart au contrat (R-10) | Heures travaillées de la semaine − heures contractuelles (35 h par défaut). Positif = heures supplémentaires. | `contractGapMinutes` |
+| Écart au contrat (R-10) | Heures travaillées de la semaine − heures contractuelles (35 h par défaut). Positif = heures supplémentaires. Compté à partir de la première semaine complète de la personne (création du compte, ou premier pointage s'il est antérieur). | `contractGapMinutes` |
 | Conformité | Alertes quand une journée dépasse 10 h, une semaine 48 h, ou quand le repos entre deux journées est inférieur à 11 h (Code du travail, art. L3121-18, L3121-20, L3131-1). | `complianceAlerts` |
 
 ## Moyennes d'équipe (R-13)
@@ -66,6 +66,8 @@ Ces quatre règles se testent en e2e, avec la base.
 
 ## Limites connues
 
+- L'écart au contrat applique les heures contractuelles actuelles à toutes les semaines, même si elles ont changé depuis.
+- La moyenne quotidienne de la semaine en cours divise par ses cinq jours ouvrés : elle reste basse jusqu'au vendredi.
 - Les jours fériés sont comptés comme jours ouvrés.
 - Un employé à temps partiel compte pour 5 jours par semaine dans les moyennes d'équipe.
 - La ponctualité ne compte que les jours où l'employé a pointé : une absence ne fait pas baisser le taux.

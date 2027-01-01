@@ -20,6 +20,8 @@ export interface PersonReportInput {
   entries: TimeEntry[];
   schedule: ScheduleSlot[];
   weeklyHours: number;
+  // The day the person arrived: nothing was due before.
+  since: string;
   from: string;
   to: string;
   now: Date;
@@ -34,7 +36,7 @@ export const wholeWeeks = (from: string, to: string) => ({
 });
 
 export function personReport(input: PersonReportInput) {
-  const { entries, schedule, weeklyHours, from, to, now } = input;
+  const { entries, schedule, weeklyHours, since, from, to, now } = input;
   const inPeriod = (day: string) => from <= day && day <= to;
   const periodEntries = entries.filter((e) =>
     inPeriod(localDate(e.clockIn, COMPANY_TZ)),
@@ -57,18 +59,25 @@ export function personReport(input: PersonReportInput) {
       return {
         week,
         minutes,
-        contractGapMinutes: contractGapMinutes(minutes, weeklyHours),
+        // The contract is owed from the first full week only.
+        contractGapMinutes:
+          since <= monday(sunday)
+            ? contractGapMinutes(minutes, weeklyHours)
+            : null,
         complete: sunday < today,
       };
     });
-  const finished = weekly.filter((w) => w.complete);
+  const gaps = weekly
+    .filter((w) => w.complete)
+    .map((w) => w.contractGapMinutes)
+    .filter((gap) => gap !== null);
 
   return {
     totalMinutes: daily.reduce((sum, d) => sum + d.minutes, 0),
     daily,
     weekly,
-    contractGapMinutes: finished.length
-      ? finished.reduce((sum, w) => sum + w.contractGapMinutes, 0)
+    contractGapMinutes: gaps.length
+      ? gaps.reduce((sum, gap) => sum + gap, 0)
       : null,
     punctuality: punctuality(periodEntries, COMPANY_TZ, schedule),
     // Computed on the whole weeks: a rest period starts the day before.

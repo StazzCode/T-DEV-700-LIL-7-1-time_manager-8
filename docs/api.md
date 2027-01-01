@@ -57,7 +57,7 @@ User = UserSummary & { phone: string | null, weeklyHours: number, createdAt }
 | `GET /users/:id` | tous | `User` pour un manager ou pour soi, sinon `UserSummary`. `403` hors périmètre employé. |
 | `POST /users` | manager | `{ email, firstName, lastName, phone?, role?, weeklyHours? }` → `201 User & { temporaryPassword }` |
 | `PATCH /users/:id` | manager | `{ firstName?, lastName?, phone?, role?, weeklyHours? }` → `User`. `409` si on rétrograde un manager qui dirige encore une équipe, ou si on change son propre rôle. |
-| `DELETE /users/:id` | manager | Suppression logique + anonymisation RGPD → `{ id, deletedAt }`. `409` sur soi-même ou sur un manager qui dirige encore une équipe. |
+| `DELETE /users/:id` | manager | Suppression logique + anonymisation RGPD → `{ id, deletedAt }`. `409` sur soi-même, sur un manager qui dirige encore une équipe ou sur une personne encore pointée. |
 | `POST /users/:id/reset-password` | manager | → `{ temporaryPassword }`, ferme les sessions de la personne. `403` sur un autre manager ou sur soi. |
 
 **Premier mot de passe** : généré par le serveur et renvoyé **une seule fois** dans `temporaryPassword` (rien n'est envoyé par email). Le front l'affiche au manager avec un bouton copier ; la personne le change ensuite avec `/auth/change-password`.
@@ -106,7 +106,7 @@ TimeEntry = { id, clockIn, clockOut: string | null, source: 'web'|'mobile'|'devi
 | `PATCH /time-entries/:id` | `{ clockIn, clockOut, reason }` → `TeamEntry` : correction directe. |
 | `PATCH /time-entries/:id/verify` | Sans corps → `TeamEntry` : confirme une session de plus de 12 h (R-07). `409` si elle est encore ouverte. |
 
-Saisie et correction : `reason` obligatoire, inscrit au journal d'audit, `source` devient `correction`, `verified` devient `true`. `400` si départ ≤ arrivée ou dans le futur, `409` si chevauchement (R-08).
+Saisie et correction : `reason` obligatoire, inscrit au journal d'audit, `source` devient `correction`, `verified` devient `true`. `400` si départ ≤ arrivée, dans le futur ou plus de 24 h après, `409` si chevauchement (R-08).
 
 ## Corrections
 
@@ -118,11 +118,13 @@ Correction = { id, timeEntryId: string | null, requester: UserSummary,
                reviewer: UserSummary | null, reviewComment: string | null, reviewedAt: string | null, createdAt }
 ```
 
+`currentClockIn` et `currentClockOut` : horaires du pointage **au moment de la demande**, conservés après validation. `null` tous les deux = pointage entièrement oublié.
+
 | Route | Accès | Détail |
 |---|---|---|
 | `POST /corrections` | tous | `{ timeEntryId?, requestedClockIn, requestedClockOut, reason }` → `201`. Sans `timeEntryId` = pointage entièrement oublié. `409` si une demande est déjà en attente sur ce pointage. |
 | `GET /corrections?scope&status&page&pageSize` | tous | `scope=mine` (défaut) : les siennes. `scope=team` (manager) : celles de ses équipes. Récent d'abord. |
-| `PATCH /corrections/:id` | manager de la personne | `{ status: 'approved'\|'rejected', reviewComment? }` → `Correction`. `409` si déjà traitée ou si chevauchement. Personne ne valide sa propre demande (`403`). |
+| `PATCH /corrections/:id` | manager de la personne | `{ status: 'approved'\|'rejected', reviewComment? }` → `Correction`. `409` si déjà traitée, si chevauchement, ou si un manager a corrigé le pointage depuis la demande. Personne ne valide sa propre demande (`403`). |
 
 ## Rapports
 
@@ -142,13 +144,13 @@ UserReport = {
   user: UserSummary, weeklyHours: number, from, to,
   totalMinutes: number,
   daily:  { date, minutes }[],                     // tous les jours de la période, 0 compris
-  weekly: { week, minutes, contractGapMinutes, complete: boolean }[],
+  weekly: { week, minutes, contractGapMinutes: number | null, complete: boolean }[],
   punctuality: Punctuality, alerts: Alert[], suspiciousCount: number
 }
 
 TeamReport = {
   team: { id, name }, from, to,
-  totalMinutes: number, averageDailyMinutes: number, averageWeeklyMinutes: number,   // R-13
+  totalMinutes: number, averageDailyMinutes: number | null, averageWeeklyMinutes: number,   // R-13
   daily: { date, minutes }[],                      // somme de l'équipe
   punctuality: Punctuality, alertCount: number, suspiciousCount: number,
   members: { user: UserSummary, weeklyHours, totalMinutes, contractGapMinutes: number | null,
@@ -156,6 +158,7 @@ TeamReport = {
 }
 ```
 
-- `weekly` porte sur les semaines ISO **entières** qui touchent la période : la somme peut donc dépasser `totalMinutes`. `complete: false` = semaine non terminée, son écart n'est pas encore significatif.
+- `weekly` porte sur les semaines ISO **entières** qui touchent la période : la somme peut donc dépasser `totalMinutes`. `complete: false` = semaine non terminée, son écart n'est pas encore significatif. `contractGapMinutes: null` = semaine d'avant l'arrivée de la personne, ou celle de son arrivée en cours de semaine.
+- `averageDailyMinutes` vaut `null` si la période n'a aucun jour ouvré (week-end).
 - `contractGapMinutes` d'un membre = somme des écarts de ses semaines terminées, `null` s'il n'y en a aucune. Positif = heures supplémentaires.
 - `suspiciousCount` = sessions de plus de 12 h non confirmées, exclues des totaux (R-07).
