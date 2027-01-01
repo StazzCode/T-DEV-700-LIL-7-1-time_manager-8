@@ -15,7 +15,7 @@ const DAILY_LIMIT = { minutes: 600, label: 'Maximum 10 h' }
 function ContractStat({ report }: { report: UserReport }) {
   const week = report.weekly[0]
   const hint = `Contrat de ${formatMinutes(report.weeklyHours * 60)}`
-  if (!week) return <Stat label="Écart au contrat" value="—" hint={hint} />
+  if (!week || week.contractGapMinutes === null) return <Stat label="Écart au contrat" value="—" hint={hint} />
   if (!week.complete && week.contractGapMinutes < 0) {
     return <Stat label="Reste à faire" value={formatMinutes(-week.contractGapMinutes)} hint={hint} />
   }

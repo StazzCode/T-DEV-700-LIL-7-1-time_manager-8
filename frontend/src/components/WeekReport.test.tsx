@@ -57,6 +57,18 @@ describe('WeekReport', () => {
     expect(second?.to).toBe(addDays(first!.from, -1))
   })
 
+  it('n’affiche pas d’écart pour une semaine d’avant l’arrivée de la personne', async () => {
+    vi.mocked(getMyReport).mockImplementation((period) =>
+      Promise.resolve(
+        report(period, {
+          weekly: [{ week: '2026-W40', minutes: 0, contractGapMinutes: null, complete: true }],
+        }),
+      ),
+    )
+    render(<WeekReport />)
+    expect((await screen.findByText('Écart au contrat')).parentElement).toHaveTextContent('—')
+  })
+
   it('donne chaque jour du graphique au clavier et dans un tableau', async () => {
     render(<WeekReport />)
     const chart = await screen.findByRole('figure', { name: 'Heures par jour' })

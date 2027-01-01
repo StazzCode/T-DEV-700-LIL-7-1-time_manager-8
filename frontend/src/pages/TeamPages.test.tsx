@@ -78,6 +78,12 @@ describe('TeamPage', () => {
     expect(new Date(params.get('from')!).getUTCDay()).toBe(1)
   })
 
+  it('n’invente pas de moyenne sans jour ouvré', async () => {
+    mockApi({ 'GET /teams/t1': team, 'GET /reports/teams/t1': { ...report, averageDailyMinutes: null } })
+    show()
+    expect((await screen.findByText('Moyenne par jour')).parentElement).toHaveTextContent('—')
+  })
+
   it('ajoute une personne qui n’est pas déjà dans l’équipe', async () => {
     const calls = mockApi({
       'GET /teams/t1': team,

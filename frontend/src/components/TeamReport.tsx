@@ -63,7 +63,11 @@ export function TeamReport({ teamId, onRemove }: Props) {
           <>
             <dl className="stats">
               <Stat label="Heures de l’équipe" value={formatMinutes(report.totalMinutes)} />
-              <Stat label="Moyenne par jour" value={formatMinutes(report.averageDailyMinutes)} hint="par membre" />
+              <Stat
+                label="Moyenne par jour"
+                value={report.averageDailyMinutes === null ? '—' : formatMinutes(report.averageDailyMinutes)}
+                hint="par membre"
+              />
               <Stat label="Moyenne par semaine" value={formatMinutes(report.averageWeeklyMinutes)} hint="par membre" />
               <Stat
                 label="Ponctualité"
