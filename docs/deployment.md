@@ -48,6 +48,14 @@ Aucune valeur secrète n'est dans le dépôt.
 
 Le schéma n'est pas appliqué par le déploiement : l'image de production ne contient pas le CLI Prisma. Avant de merger un changement de `contract.prisma`, l'appliquer à la branche Neon visée (voir [database.md](database.md)).
 
+Un changement de contrat s'applique avec l'URL directe de la branche Neon (sans `-pooler`), après avoir relu le plan affiché :
+
+```bash
+cd backend
+DATABASE_URL="..." npx prisma db init --yes   # base vide seulement
+DATABASE_URL="..." npx prisma db update       # base existante : lire le plan avant de confirmer
+```
+
 ## Revenir en arrière
 
 Dans Railway : service, onglet Deployments, menu de l'ancienne version, **Rollback**. Le schéma de la base, lui, ne revient pas en arrière.
