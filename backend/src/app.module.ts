@@ -5,6 +5,7 @@ import { auth } from './auth/auth.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { UsersModule } from './users/users.module.js';
 import { TeamsModule } from './teams/teams.module.js';
+import { TimeEntriesModule } from './time-entries/time-entries.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -14,6 +15,7 @@ import { AppService } from './app.service.js';
     PrismaModule,
     UsersModule,
     TeamsModule,
+    TimeEntriesModule,
   ],
   controllers: [AppController],
   providers: [

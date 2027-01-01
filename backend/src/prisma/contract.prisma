@@ -143,6 +143,11 @@ model TimeEntry {
   updatedAt temporal.updatedAtString()
 
   correctionRequests CorrectionRequest[]
+
+  // R-01: at most one open session per user, even under concurrent clock-ins.
+  @@index([userId], unique: true, where: "(\"clockOut\" IS NULL)", name: "one_open_entry_per_user")
+  @@index([userId, clockIn])
+  @@check(expression: "\"clockOut\" IS NULL OR \"clockOut\" > \"clockIn\"", name: "time_entries_order")
 }
 
 model CorrectionRequest {
