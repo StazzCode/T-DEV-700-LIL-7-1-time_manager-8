@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ApiStatus } from './ApiStatus'
@@ -5,10 +6,16 @@ import { ApiStatus } from './ApiStatus'
 export function Layout() {
   const { user, role, logout } = useAuth()
   const navigate = useNavigate()
+  const [logoutFailed, setLogoutFailed] = useState(false)
 
   async function onLogout() {
-    await logout()
-    navigate('/login')
+    setLogoutFailed(false)
+    try {
+      await logout()
+      navigate('/login')
+    } catch {
+      setLogoutFailed(true)
+    }
   }
 
   return (
@@ -37,6 +44,11 @@ export function Layout() {
         )}
       </header>
       <main id="main" tabIndex={-1} className="app-main">
+        {logoutFailed && user && (
+          <p role="alert" className="alert">
+            Déconnexion impossible : votre session est toujours ouverte. Réessayez.
+          </p>
+        )}
         <Outlet />
       </main>
       <footer className="app-footer">

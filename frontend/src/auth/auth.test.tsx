@@ -163,6 +163,27 @@ describe('pages protégées', () => {
     expect(auth.signOut).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['le serveur répond 500', () => Promise.resolve({ error: { status: 500, message: 'down' } })],
+    ['le réseau est coupé', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('garde la session affichée si la déconnexion échoue (%s)', async (_, reply) => {
+    auth.getSession.mockResolvedValue({ data: { user: LEA, session: {} } })
+    auth.signOut.mockImplementation(reply)
+    renderApp('/')
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    expect(await screen.findByText(/Déconnexion impossible/)).toBeInTheDocument()
+    expect(screen.getByText('Bonjour Léa Martin.')).toBeInTheDocument()
+  })
+
+  it('n’ouvre pas à la personne suivante la page quittée par la précédente', async () => {
+    auth.getSession.mockResolvedValue({ data: { user: KARIM, session: {} } })
+    auth.signInEmail.mockResolvedValue({ data: { user: LEA } })
+    renderApp('/users')
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    await submit('lea@example.com', 'motdepasse')
+    expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument()
+  })
+
   it('renvoie à la connexion quand la session expire en cours d’usage (le backend répond 401)', async () => {
     auth.getSession.mockResolvedValue({ data: { user: LEA, session: {} } })
     renderApp('/')
