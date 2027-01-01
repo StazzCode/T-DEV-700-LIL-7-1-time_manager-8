@@ -8,3 +8,17 @@ export interface ApiProblem {
   message?: string | string[]
   error?: string
 }
+
+/** Toute liste de l'API est paginée sous cette forme. */
+export interface Page<T> {
+  data: T[]
+  meta: { page: number; pageSize: number; total: number }
+}
+
+export interface UserSummary {
+  id: string
+  email: string
+  firstName: string
+  lastName: string
+  role: RoleName
+}

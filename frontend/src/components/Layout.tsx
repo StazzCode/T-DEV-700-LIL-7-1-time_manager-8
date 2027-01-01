@@ -32,6 +32,7 @@ export function Layout() {
                 Tableau de bord
               </NavLink>
               <NavLink to="/history">Historique</NavLink>
+              <NavLink to="/corrections">Mes demandes</NavLink>
               {role === 'manager' && <NavLink to="/users">Utilisateurs</NavLink>}
             </nav>
             <NavLink to="/account" className="user" aria-label={`Mon compte, ${user.name}`}>

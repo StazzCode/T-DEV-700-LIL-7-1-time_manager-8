@@ -6,6 +6,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ForbiddenPage } from './pages/ForbiddenPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { LoginPage } from './pages/LoginPage'
+import { MyCorrectionsPage } from './pages/MyCorrectionsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { UsersPage } from './pages/UsersPage'
 
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', element: <DashboardPage /> },
           { path: '/history', element: <HistoryPage /> },
+          { path: '/corrections', element: <MyCorrectionsPage /> },
           { path: '/account', element: <AccountPage /> },
           {
             element: <RequireRole allow="manager" />,

@@ -1,23 +1,22 @@
+import { useState } from 'react'
 import { useAuth } from '../auth/useAuth'
-import { RecentEvent } from '../components/RecentEvent'
 import { TimeClock } from '../components/TimeClock'
+import { WeekReport } from '../components/WeekReport'
 import { usePageTitle } from '../lib/usePageTitle'
 
-// Page provisoire : le pointage est en place ; les totaux détaillés arrivent avec US-10 à US-13 (S2).
 export function DashboardPage() {
   usePageTitle('Tableau de bord')
-  const { user, role } = useAuth()
+  const { user } = useAuth()
+  const [punches, setPunches] = useState(0)
 
   return (
     <div className="stack">
-      <h1>Tableau de bord</h1>
-      <TimeClock />
-      <p>Bonjour {user?.name}.</p>
-      <ul>
-        <li>Email : {user?.email}</li>
-        <li>Rôle : {role === 'manager' ? 'manager' : 'employé'}</li>
-      </ul>
-      <RecentEvent title="Connexion réussie" description="Vous êtes bien connecté à votre espace." />
+      <div>
+        <h1>Tableau de bord</h1>
+        <p className="lead">Bonjour {user?.name}.</p>
+      </div>
+      <TimeClock onPunch={() => setPunches((n) => n + 1)} />
+      <WeekReport refreshKey={punches} />
     </div>
   )
 }

@@ -5,7 +5,7 @@ import { formatElapsed, formatMinutes, formatTime } from '../lib/duration'
 
 // Le bouton arrivée/départ et les totaux du jour et de la semaine.
 // L'état vient du serveur à chaque action : on ne devine pas l'heure côté client, c'est lui qui fait foi.
-export function TimeClock() {
+export function TimeClock({ onPunch }: { onPunch?: () => void }) {
   const [state, setState] = useState<CurrentState | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [pending, setPending] = useState(false)
@@ -50,6 +50,7 @@ export function TimeClock() {
     try {
       await action()
       setMessage(success)
+      onPunch?.()
     } catch (error) {
       // 409 : par exemple « Vous avez déjà une session en cours. » (message renvoyé par le backend).
       setMessage(error instanceof ApiError ? error.message : 'Action impossible, réessayez.')
@@ -83,6 +84,12 @@ export function TimeClock() {
             En cours depuis {formatTime(open.clockIn)} ·{' '}
             <strong>{formatElapsed(now - Date.parse(open.clockIn))}</strong>
           </p>
+          {open.suspicious && (
+            <p className="notice">
+              Cette session dure depuis plus de 12 h. Si vous avez oublié de pointer la sortie, pointez-la maintenant,
+              puis demandez une correction dans l’historique.
+            </p>
+          )}
           <button
             type="button"
             className="btn"
