@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 // Who may see whom. Managers reach the members of the teams they lead,
@@ -17,6 +21,18 @@ export class TeamScopeService {
     return [...new Set(rows.map((r) => r.userId))].filter(
       (id) => id !== managerId,
     );
+  }
+
+  // Members of one team, which the manager must lead.
+  async memberIds(managerId: string, teamId: string): Promise<string[]> {
+    const team = await this.prisma.orm.Team.where({ id: teamId })
+      .include('members', (m) => m.select('userId'))
+      .first();
+    if (!team) throw new NotFoundException('Équipe introuvable.');
+    if (team.managerId !== managerId) {
+      throw new ForbiddenException('Vous ne dirigez pas cette équipe.');
+    }
+    return team.members.map((m) => m.userId);
   }
 
   async assertSupervises(managerId: string, userId: string): Promise<void> {

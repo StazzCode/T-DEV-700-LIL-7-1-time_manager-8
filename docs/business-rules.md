@@ -18,7 +18,7 @@ Toute modification d'une règle passe par une PR qui met à jour ce fichier et l
 | R-01 | Un employé a au plus une session ouverte. Pointer une arrivée avec une session ouverte renvoie `409`. | Index unique partiel en base |
 | R-02 | Pointer un départ sans session ouverte renvoie `409`. | Service time-entries |
 | R-03 | L'heure de pointage est celle du serveur. Le client n'envoie jamais d'heure. | `DEFAULT now()`, DTO sans date |
-| R-11 | Un pointage n'est jamais modifié directement. Une correction est demandée par l'employé, validée par son manager et inscrite au journal d'audit. | Tables `correction_requests` et `audit_logs` |
+| R-11 | Un pointage n'est jamais modifié sans trace. L'employé demande une correction, que son manager valide. Le manager peut aussi saisir ou corriger directement un pointage de son équipe, avec un motif obligatoire. Dans tous les cas, le journal d'audit garde les horaires avant et après. | `entry-writer.ts`, tables `correction_requests` et `audit_logs` |
 
 Ces quatre règles se testent en e2e, avec la base.
 
@@ -30,7 +30,7 @@ Ces quatre règles se testent en e2e, avec la base.
 | R-05 | Une session qui passe minuit compte pour le jour d'arrivée. | `dailyMinutes` |
 | R-06 | Les sessions ouvertes ne comptent pas dans les totaux. L'arrondi à la minute se fait une fois sur le total du jour, pas session par session. Le total de la semaine est la somme des totaux du jour. | `dailyMinutes`, `weeklyMinutes` |
 | R-07 | Une session de plus de 12 h, ouverte ou fermée, est un oubli probable. Elle est signalée et exclue des totaux jusqu'à sa correction, ou jusqu'à ce qu'un manager confirme qu'elle est réelle (`verified`). | `isSuspicious` |
-| R-08 | Plusieurs sessions par jour sont permises (pause déjeuner = départ puis arrivée). Elles s'additionnent et ne se chevauchent jamais. | `dailyMinutes`, contrainte `EXCLUDE` |
+| R-08 | Plusieurs sessions par jour sont permises (pause déjeuner = départ puis arrivée). Elles s'additionnent et ne se chevauchent jamais. | `dailyMinutes`, `entry-writer.ts` (vérification sous verrou) |
 | R-12 | Les durées sont calculées sur des instants UTC : elles restent exactes lors des changements d'heure. | `dailyMinutes` |
 
 ## KPI
