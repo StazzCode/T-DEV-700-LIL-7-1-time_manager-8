@@ -5,35 +5,33 @@ Monorepo avec deux applications indépendantes :
 - `backend/` : API REST NestJS (port 3000). Toute la logique métier est ici.
 - `frontend/` : application web React + Vite. Elle ne parle qu'à l'API.
 
-La base PostgreSQL et l'authentification sont hébergées sur Neon. Le lancement est décrit dans le [README](../README.md).
+Un reverse proxy Caddy (`proxy/`) est le seul point d'entrée. L'authentification est gérée dans le backend par Better Auth. La base PostgreSQL est hébergée sur Neon en production, et dans un conteneur en développement. Le lancement est décrit dans le [README](../README.md).
 
 ## Développement
 
 ```mermaid
 flowchart LR
-  U["Navigateur"] -->|":5173"| F["frontend · Vite"]
-  F -->|"/api"| B["backend · NestJS :3000"]
-  B --> N[("Neon · PostgreSQL")]
-  F --> A["Neon Auth"]
-  B -->|"vérifie les tokens (JWKS)"| A
+  U["Navigateur"] -->|":8080"| P["proxy · Caddy"]
+  P -->|"/"| F["frontend · Vite :5173"]
+  P -->|"/api"| B["backend · NestJS + Better Auth :3000"]
+  B --> D[("db · PostgreSQL 17")]
 ```
 
-Le code est monté en volume dans les conteneurs : les modifications sont rechargées à chaud.
+Le code est monté en volume dans les conteneurs : les modifications sont rechargées à chaud. La base n'est joignable que par le backend, sur un réseau interne.
 
 ## Production
 
 ```mermaid
 flowchart LR
-  U["Navigateur"] -->|"HTTPS :443"| C["frontend · Caddy"]
-  C -->|"/ : fichiers statiques"| S["build React"]
-  C -->|"/api"| B["backend · NestJS :3000"]
-  B --> N[("Neon · PostgreSQL")]
-  B --> A["Neon Auth"]
+  U["Navigateur"] -->|"HTTPS :443"| P["proxy · Caddy"]
+  P -->|"/"| F["frontend · build React :8080"]
+  P -->|"/api"| B["backend · NestJS + Better Auth :3000"]
+  B --> N[("Neon · branche production")]
 ```
 
-- L'image `frontend` (cible `prod`) contient Caddy. Il sert le build React et redirige `/api` vers le backend.
+- Seul `proxy` est exposé. L'image `frontend` (cible `prod`) sert uniquement le build React.
 - Front et API partagent la même origine : pas de configuration CORS.
-- Caddy active le HTTPS automatiquement quand `:80` est remplacé par le nom de domaine dans `frontend/Caddyfile`.
+- Caddy active le HTTPS automatiquement quand `SITE_ADDRESS` contient le nom de domaine.
 
 ## Pointage d'arrivée
 

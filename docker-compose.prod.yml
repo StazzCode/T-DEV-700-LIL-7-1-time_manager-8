@@ -1,15 +1,42 @@
+# Images publiées par la CI (job publish) : le serveur ne construit rien.
+# Pas de conteneur de base : la production utilise la branche Neon `production`.
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
 services:
+  proxy:
+    <<: *service
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./proxy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_started }
+
   backend:
-    build: { context: ./backend, target: prod }
+    <<: *service
+    image: ghcr.io/stazzcode/time-manager-backend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env}
     env_file: .env
-    restart: unless-stopped
+    # Port seulement : toute route HTTP ouvre une connexion à la base (guard Better Auth)
+    # et empêcherait Neon de se mettre en veille.
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "3000"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
   frontend:
-    build: { context: ./frontend, target: prod }
-    ports: ["80:80", "443:443"]
-    volumes: [caddy_data:/data]
-    restart: unless-stopped
-    depends_on: [backend]
+    <<: *service
+    image: ghcr.io/stazzcode/time-manager-frontend:${IMAGE_TAG:?IMAGE_TAG manquant dans .env}
 
 volumes:
   caddy_data:
