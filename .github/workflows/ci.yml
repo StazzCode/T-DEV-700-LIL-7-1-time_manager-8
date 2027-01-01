@@ -48,6 +48,14 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
+      # contract.json and contract.d.ts are generated but committed: fail when they lag behind.
+      - name: Prisma contract is up to date
+        run: |
+          npm run contract:emit
+          git diff --exit-code --stat -- src/prisma || {
+            echo "::error::Contrat modifié sans régénération : lancer npm run contract:emit dans backend/ et committer le résultat."
+            exit 1
+          }
       - run: npx prisma db init --yes
       - name: Unit + e2e tests with coverage thresholds
         run: npm run test:cov
@@ -75,6 +83,14 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
+
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # actionlint 1.7.12 (workflow syntax, expressions, shellcheck on `run` blocks).
+      - run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   secrets:
     runs-on: ubuntu-latest
@@ -149,7 +165,7 @@ jobs:
   # listing it in `needs` would skip this job.
   publish:
     if: github.event_name == 'push' && github.ref != 'refs/heads/develop'
-    needs: [backend, frontend, secrets, docker, codeql]
+    needs: [backend, frontend, workflows, secrets, docker, codeql]
     runs-on: ubuntu-latest
     permissions:
       packages: write
