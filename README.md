@@ -121,6 +121,8 @@ docker build --target prod -t ghcr.io/stazzcode/time-manager-backend:local ./bac
 docker build --target prod -t ghcr.io/stazzcode/time-manager-frontend:local ./frontend
 ```
 
+Une fois ces images construites, `IMAGE_TAG=local scripts/smoke.sh` les démarre derrière le proxy avec une base jetable et vérifie le parcours complet : front servi, API refusée sans session, connexion, API ouverte. Il faut avoir lancé `npm ci` dans `backend/`. La CI exécute le même script sur chaque PR.
+
 Seul le proxy est exposé (80 et 443). `SITE_ADDRESS=exemple.fr` active le HTTPS automatique, vide = HTTP seul. Le schéma n'est pas appliqué automatiquement en production.
 
 ## Contrôles de sécurité en CI

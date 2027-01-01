@@ -1,0 +1,27 @@
+# Surcharge de docker-compose.prod.yml pour scripts/smoke.sh : mêmes images, mêmes
+# réglages, avec une base jetable à la place de Neon et des ports locaux.
+services:
+  proxy:
+    ports: !override ["127.0.0.1:${SMOKE_PORT:-8088}:80"]
+
+  backend:
+    env_file: !reset []
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/postgres
+      BETTER_AUTH_SECRET: smoke-only-secret-not-used-anywhere-else
+      BETTER_AUTH_URL: http://localhost:${SMOKE_PORT:-8088}
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: postgres }
+    # Port local : le contrat et le seed sont appliqués depuis l'hôte, l'image de
+    # production n'embarque pas le CLI Prisma.
+    ports: ["127.0.0.1:${SMOKE_DB_PORT:-5433}:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
