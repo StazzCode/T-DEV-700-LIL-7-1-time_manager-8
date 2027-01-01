@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'035a7af74e63d9fdf0f1e48dd6cccbeb7f9b81e0935b76d37743f46dbe111898'>;
+  StorageHashBase<'8621f31a4d5e8e9bc7a5a532ddbe78449047a400e6b2d41999eee4a8cf48064a'>;
 export type ExecutionHash =
   ExecutionHashBase<'193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58'>;
 export type ProfileHash =
@@ -278,6 +278,9 @@ export type FieldOutputTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly originalVerified: CodecTypes['pg/bool@1']['output'];
       readonly reason: CodecTypes['pg/text@1']['output'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -319,6 +322,7 @@ export type FieldOutputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -385,6 +389,9 @@ export type FieldInputTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly originalVerified: CodecTypes['pg/bool@1']['input'];
       readonly reason: CodecTypes['pg/text@1']['input'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -426,6 +433,7 @@ export type FieldInputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -492,6 +500,9 @@ export type StorageColumnTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly id: CodecTypes['pg/text@1']['output'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+      readonly originalVerified: CodecTypes['pg/bool@1']['output'];
       readonly reason: CodecTypes['pg/text@1']['output'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -533,6 +544,7 @@ export type StorageColumnTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -599,6 +611,9 @@ export type StorageColumnInputTypes = {
     readonly CorrectionRequest: {
       readonly createdAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly id: CodecTypes['pg/text@1']['input'];
+      readonly originalClockIn: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly originalClockOut: CodecTypes['pg/timestamptz-string@1']['input'] | null;
+      readonly originalVerified: CodecTypes['pg/bool@1']['input'];
       readonly reason: CodecTypes['pg/text@1']['input'];
       readonly requestedClockIn: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly requestedClockOut: CodecTypes['pg/timestamptz-string@1']['input'];
@@ -640,6 +655,7 @@ export type StorageColumnInputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -710,6 +726,9 @@ export namespace Models {
   export type public_CorrectionRequest = {
     createdAt: CodecTypes['pg/timestamptz-string@1']['output'];
     id: CodecTypes['pg/text@1']['output'];
+    originalClockIn: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    originalClockOut: CodecTypes['pg/timestamptz-string@1']['output'] | null;
+    originalVerified: CodecTypes['pg/bool@1']['output'];
     reason: CodecTypes['pg/text@1']['output'];
     requestedClockIn: CodecTypes['pg/timestamptz-string@1']['output'];
     requestedClockOut: CodecTypes['pg/timestamptz-string@1']['output'];
@@ -763,6 +782,7 @@ export namespace Models {
     source: 'web' | 'mobile' | 'device' | 'correction';
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/text@1']['output'];
+    verified: CodecTypes['pg/bool@1']['output'];
     correctionRequests: public_CorrectionRequest[];
     user: public_User;
     readonly [RelationKeys]?: 'correctionRequests' | 'user';
@@ -1033,6 +1053,25 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly originalClockIn: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly originalClockOut: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                  readonly nullable: true;
+                };
+                readonly originalVerified: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
                 readonly reason: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -1099,10 +1138,11 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'CorrectionRequest_timeEntryId_idx_ab846a08';
-                  readonly prefix: 'CorrectionRequest_timeEntryId_idx';
+                  readonly name: 'one_pending_correction_per_entry_2d67f1d1';
+                  readonly prefix: 'one_pending_correction_per_entry';
                   readonly columns: readonly ['timeEntryId'];
-                  readonly unique: false;
+                  readonly where: "(status = 'pending')";
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
@@ -1377,15 +1417,31 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly verified: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'TimeEntry_userId_idx_a489d58a';
-                  readonly prefix: 'TimeEntry_userId_idx';
-                  readonly columns: readonly ['userId'];
+                  readonly name: 'TimeEntry_userId_clockIn_idx_5be8fbd4';
+                  readonly prefix: 'TimeEntry_userId_clockIn_idx';
+                  readonly columns: readonly ['userId', 'clockIn'];
                   readonly unique: false;
+                },
+                {
+                  readonly name: 'one_open_entry_per_user_c944e734';
+                  readonly prefix: 'one_open_entry_per_user';
+                  readonly columns: readonly ['userId'];
+                  readonly where: '("clockOut" IS NULL)';
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
@@ -1831,6 +1887,24 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly originalClockIn: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly originalClockOut: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-string@1';
+                };
+              };
+              readonly originalVerified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly reason: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1915,6 +1989,9 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly originalClockIn: { readonly column: 'originalClockIn' };
+                readonly originalClockOut: { readonly column: 'originalClockOut' };
+                readonly originalVerified: { readonly column: 'originalVerified' };
                 readonly reason: { readonly column: 'reason' };
                 readonly requestedClockIn: { readonly column: 'requestedClockIn' };
                 readonly requestedClockOut: { readonly column: 'requestedClockOut' };
@@ -2155,6 +2232,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly verified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
             };
             readonly relations: {
               readonly correctionRequests: {
@@ -2189,6 +2270,7 @@ type ContractBase = Omit<
                 readonly source: { readonly column: 'source' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+                readonly verified: { readonly column: 'verified' };
               };
             };
           };

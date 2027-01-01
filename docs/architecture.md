@@ -65,10 +65,14 @@ Un module NestJS par domaine :
 | Dossier | Contenu |
 | --- | --- |
 | `src/prisma/` | Contrat Prisma et client de base de données |
+| `src/audit/` | Journal d'audit, écrit dans la transaction du changement |
 | `src/users/` | Utilisateurs, profil, suppression et anonymisation |
 | `src/teams/` | Équipes et membres |
-| `src/time-entries/` | Pointage et historique |
+| `src/time-entries/` | Pointage, historique, saisie et correction par le manager |
+| `src/corrections/` | Demandes de correction et leur validation |
+| `src/audit/` | Écriture du journal d'audit |
+| `src/common/` | Validation et pagination partagées |
 | `src/reports/` | Résumés, moyennes, KPI |
 | `src/reports/calc/` | Calculs purs, sans base ([business-rules.md](business-rules.md)) |
 
-La documentation des routes est générée par Swagger depuis le code.
+Les routes, leurs entrées et leurs sorties sont décrites dans [api.md](api.md).

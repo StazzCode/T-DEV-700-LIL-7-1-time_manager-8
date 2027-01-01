@@ -1,16 +1,27 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
+import { IfDefined, Trim } from '../../common/validation.js';
 
 export class UpdateTeamDto {
-  @IsOptional()
+  @IfDefined()
+  @Trim()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   name?: string;
 
   @IsOptional()
+  @Trim()
   @IsString()
-  description?: string;
+  @MaxLength(500)
+  description?: string | null;
 
-  @IsOptional()
+  @IfDefined()
   @IsUUID()
   managerId?: string;
 }

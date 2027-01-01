@@ -1,4 +1,6 @@
 import {
+  addDays,
+  dayStart,
   complianceAlerts,
   contractGapMinutes,
   dailyMinutes,
@@ -262,5 +264,25 @@ describe('team averages (R-13)', () => {
   it('returns 0 for an empty team or period', () => {
     expect(teamAverage(0, 0, 5)).toBe(0);
     expect(teamAverage(100, 3, 0)).toBe(0);
+  });
+});
+
+describe('dayStart', () => {
+  it.each([
+    ['winter', '2026-01-15', '2026-01-14T23:00:00.000Z'],
+    ['summer', '2026-07-15', '2026-07-14T22:00:00.000Z'],
+    ['the day clocks go forward', '2026-03-29', '2026-03-28T23:00:00.000Z'],
+    ['the day after', '2026-03-30', '2026-03-29T22:00:00.000Z'],
+    ['the day clocks go back', '2026-10-25', '2026-10-24T22:00:00.000Z'],
+    ['the day after', '2026-10-26', '2026-10-25T23:00:00.000Z'],
+  ])('is midnight in Paris: %s', (_case, day, expected) => {
+    expect(dayStart(day, 'Europe/Paris').toISOString()).toBe(expected);
+  });
+});
+
+describe('addDays', () => {
+  it('crosses months and years', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
   });
 });
