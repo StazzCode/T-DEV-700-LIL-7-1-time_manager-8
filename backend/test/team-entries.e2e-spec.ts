@@ -191,6 +191,55 @@ describe('team time entries (e2e)', () => {
     });
   });
 
+  describe('while the person is being changed', () => {
+    const hours = {
+      clockIn: '2026-04-07T08:00:00Z',
+      clockOut: '2026-04-07T09:00:00Z',
+      reason: 'x',
+    };
+    const entriesOf = ({ id }: Person) =>
+      db.orm.public.TimeEntry.where({ userId: id }).all();
+
+    it('writes nothing for a deleted account', async () => {
+      const person = await t.person();
+      await t.team(manager, [person]);
+      const deletion = (id: string) => (orm: typeof db.orm.public) =>
+        orm.User.where({ id }).updateAndCount({
+          deletedAt: new Date().toISOString(),
+        });
+
+      const clockIn = await t.whileChanging(
+        person,
+        deletion(person.id),
+        t.call('post', '/time-entries/clock-in', person),
+      );
+      expect(clockIn.status).toBe(404);
+
+      await db.orm.public.User.where({ id: person.id }).update({
+        deletedAt: null,
+      });
+      const added = await t.whileChanging(
+        person,
+        deletion(person.id),
+        add({ userId: person.id, ...hours }),
+      );
+      expect(added.status).toBe(404);
+      expect(await entriesOf(person)).toEqual([]);
+    });
+
+    it('writes nothing for someone who just left the team', async () => {
+      const person = await t.person();
+      await t.team(manager, [person]);
+      const added = await t.whileChanging(
+        person,
+        (orm) => orm.TeamMember.where({ userId: person.id }).deleteAndCount(),
+        add({ userId: person.id, ...hours }),
+      );
+      expect(added.status).toBe(403);
+      expect(await entriesOf(person)).toEqual([]);
+    });
+  });
+
   describe('correction by a manager', () => {
     it('closes a forgotten session and keeps the previous times in the log', async () => {
       const open = await entry(colleague, '2026-05-04T07:00:00Z', null);

@@ -148,6 +148,23 @@ describe('teams (e2e)', () => {
     }
   });
 
+  it('is handed over once, even by two transfers at the same time', async () => {
+    const third = await t.person('manager');
+    for (let round = 0; round < 10; round++) {
+      const team = await t.team(manager);
+      const handOver = (to: Person) =>
+        t
+          .call('patch', `/teams/${team.id}`, manager)
+          .send({ managerId: to.id })
+          .then((r) => r.status);
+      const statuses = await Promise.all([
+        handOver(otherManager),
+        handOver(third),
+      ]);
+      expect(statuses.sort((a, b) => a - b)).toEqual([200, 403]);
+    }
+  });
+
   it('leaves a trace of who joins, leaves and leads a team', async () => {
     const team = await t.team(manager);
     const path = `/teams/${team.id}`;

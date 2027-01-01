@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { or } from '@prisma/orm-postgres/orm-client';
 import { hashPassword } from 'better-auth/crypto';
@@ -14,6 +13,7 @@ import { TeamScopeService } from '../teams/team-scope.service.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { ListUsersQueryDto } from './dto/list-users-query.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
+import { getActive } from './active-user.js';
 import { fullName } from './identity.js';
 import { toSummary, toUser } from './user.view.js';
 
@@ -64,14 +64,14 @@ export class UsersService {
 
   async findOne(viewer: Viewer, id: string) {
     if (viewer.isManager || viewer.id === id) {
-      return toUser(await this.getActive(this.prisma.orm, id));
+      return toUser(await getActive(this.prisma.orm, id));
     }
     if (!(await this.scope.colleagueIds(viewer.id)).includes(id)) {
       throw new ForbiddenException(
         "Cette personne n'est pas dans une de vos équipes.",
       );
     }
-    return toSummary(await this.getActive(this.prisma.orm, id));
+    return toSummary(await getActive(this.prisma.orm, id));
   }
 
   // Public sign-up is closed: the manager hands the generated password over.
@@ -116,7 +116,7 @@ export class UsersService {
     return this.prisma.transaction(async (orm, lockUsers) => {
       await lockUsers(viewer.id, id);
       await this.assertStillManager(orm, viewer);
-      const user = await this.getActive(orm, id);
+      const user = await getActive(orm, id);
       if (dto.role && dto.role !== user.role) {
         if (viewer.id === id) {
           throw new ConflictException(
@@ -155,7 +155,7 @@ export class UsersService {
     return this.prisma.transaction(async (orm, lockUsers) => {
       await lockUsers(viewer.id, id);
       await this.assertStillManager(orm, viewer);
-      await this.getActive(orm, id);
+      await getActive(orm, id);
       await this.assertLeadsNoTeam(orm, id);
       // Nobody could close it once the account is gone.
       const open = orm.TimeEntry.where({ userId: id }).where((e) =>
@@ -192,7 +192,7 @@ export class UsersService {
     return this.prisma.transaction(async (orm, lockUsers) => {
       await lockUsers(viewer.id, id);
       await this.assertStillManager(orm, viewer);
-      const user = await this.getActive(orm, id);
+      const user = await getActive(orm, id);
       if (user.role === 'manager') {
         throw new ForbiddenException(
           "Le mot de passe d'un manager ne peut pas être réinitialisé ici.",
@@ -243,14 +243,6 @@ export class UsersService {
     if (row?.role !== 'manager' || row.deletedAt) {
       throw new ForbiddenException("Vous n'avez plus le rôle manager.");
     }
-  }
-
-  private async getActive(orm: Orm, id: string) {
-    const user = await orm.User.first({ id });
-    if (!user || user.deletedAt) {
-      throw new NotFoundException('Utilisateur introuvable.');
-    }
-    return user;
   }
 
   private async assertLeadsNoTeam(orm: Orm, id: string) {
