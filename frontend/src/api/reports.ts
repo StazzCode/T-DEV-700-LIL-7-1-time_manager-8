@@ -43,3 +43,32 @@ export interface Period {
 }
 
 export const getMyReport = ({ from, to }: Period) => api<UserReport>(`/reports/me${query({ from, to })}`)
+export const getUserReport = (id: string, { from, to }: Period) =>
+  api<UserReport>(`/reports/users/${id}${query({ from, to })}`)
+
+export interface TeamReport {
+  team: { id: string; name: string }
+  from: string
+  to: string
+  totalMinutes: number
+  /** Nul quand la période ne contient aucun jour ouvré. */
+  averageDailyMinutes: number | null
+  averageWeeklyMinutes: number
+  daily: DailyTotal[]
+  punctuality: Punctuality
+  alertCount: number
+  suspiciousCount: number
+  members: {
+    user: UserSummary
+    weeklyHours: number
+    totalMinutes: number
+    /** `null` : aucune semaine terminée dans la période. */
+    contractGapMinutes: number | null
+    punctuality: Punctuality
+    alerts: ComplianceAlert[]
+    suspiciousCount: number
+  }[]
+}
+
+export const getTeamReport = (id: string, { from, to }: Period) =>
+  api<TeamReport>(`/reports/teams/${id}${query({ from, to })}`)

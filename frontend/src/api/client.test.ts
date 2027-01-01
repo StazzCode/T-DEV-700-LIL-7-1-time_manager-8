@@ -60,6 +60,7 @@ describe('api()', () => {
   it.each([
     [400, { message: ['firstName should not be empty'] }, /valeurs sont invalides/],
     [500, { message: 'Internal server error' }, /ne répond pas correctement/],
+    [404, { message: 'Cannot GET /api/v1/x' }, /ne répond pas correctement/],
     [502, null, /ne répond pas correctement/],
   ])("n'affiche jamais un message technique (%i)", async (status, body, expected) => {
     fetchMock.mockResolvedValue(json(body, status))

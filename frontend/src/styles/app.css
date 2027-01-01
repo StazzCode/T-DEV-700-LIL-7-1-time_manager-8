@@ -16,8 +16,9 @@
 
 .app-header nav {
   display: flex;
-  flex-wrap: nowrap;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0 var(--space-1);
   flex: 1;
   justify-content: center;
 }
@@ -149,7 +150,8 @@
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   min-height: var(--tap-target);
   padding: 0 var(--space-3);
   border: 2px solid var(--color-border);
@@ -381,7 +383,8 @@
   font-size: 0.9375rem;
 }
 
-.login .field input {
+.login .field input,
+.field select {
   min-height: 3rem;
   border: 2px solid var(--color-border);
   border-radius: 0.9rem;
@@ -942,4 +945,75 @@ h1:has(+ .lead) {
 .dialog .form,
 .dialog .alert {
   max-width: none;
+}
+
+/* ---------- Écrans manager ---------- */
+.btn--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: #ffffff;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #8c0019;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.filters .field {
+  flex: 0 1 14rem;
+}
+
+search.filters .field {
+  flex: 1 1 100%;
+  max-width: 24rem;
+}
+
+.row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.break {
+  overflow-wrap: anywhere;
+}
+
+.picker {
+  display: grid;
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.picker li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.picker small {
+  display: block;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.secret code {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 0.5rem;
+  background: var(--color-bg);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+  user-select: all;
 }

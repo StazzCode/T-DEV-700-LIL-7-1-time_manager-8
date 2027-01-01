@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ApiStatus } from './ApiStatus'
@@ -33,7 +33,14 @@ export function Layout() {
               </NavLink>
               <NavLink to="/history">Historique</NavLink>
               <NavLink to="/corrections">Mes demandes</NavLink>
-              {role === 'manager' && <NavLink to="/users">Utilisateurs</NavLink>}
+              {role === 'manager' && (
+                <>
+                  <NavLink to="/teams">Équipes</NavLink>
+                  <NavLink to="/team-entries">Pointages</NavLink>
+                  <NavLink to="/review">À valider</NavLink>
+                  <NavLink to="/users">Utilisateurs</NavLink>
+                </>
+              )}
             </nav>
             <NavLink to="/account" className="user" aria-label={`Mon compte, ${user.name}`}>
               {user.name}
@@ -50,7 +57,9 @@ export function Layout() {
             Déconnexion impossible : votre session est toujours ouverte. Réessayez.
           </p>
         )}
-        <Outlet />
+        <Suspense fallback={<output>Chargement…</output>}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer className="app-footer">
         <ApiStatus />
