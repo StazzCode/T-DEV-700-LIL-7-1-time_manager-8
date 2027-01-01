@@ -113,18 +113,19 @@ Saisie et correction : `reason` obligatoire, inscrit au journal d'audit, `source
 ```ts
 Correction = { id, timeEntryId: string | null, requester: UserSummary,
                currentClockIn: string | null, currentClockOut: string | null,
+               entryClockOut: string | null,
                requestedClockIn, requestedClockOut, reason,
                status: 'pending'|'approved'|'rejected',
                reviewer: UserSummary | null, reviewComment: string | null, reviewedAt: string | null, createdAt }
 ```
 
-`currentClockIn` et `currentClockOut` : horaires du pointage **au moment de la demande**, conservés après validation. `null` tous les deux = pointage entièrement oublié.
+`currentClockIn` et `currentClockOut` : horaires du pointage **au moment de la demande**, conservés après validation. `null` tous les deux = pointage entièrement oublié. `entryClockOut` : départ du pointage **à l'instant de la lecture**. Différent de `currentClockOut` sur une demande en attente, il signale que la personne a pointé son départ depuis.
 
 | Route | Accès | Détail |
 |---|---|---|
 | `POST /corrections` | tous | `{ timeEntryId?, requestedClockIn, requestedClockOut, reason }` → `201`. Sans `timeEntryId` = pointage entièrement oublié. `409` si une demande est déjà en attente sur ce pointage. |
 | `GET /corrections?scope&status&page&pageSize` | tous | `scope=mine` (défaut) : les siennes. `scope=team` (manager) : celles de ses équipes. Récent d'abord. |
-| `PATCH /corrections/:id` | manager de la personne | `{ status: 'approved'\|'rejected', reviewComment? }` → `Correction`. `409` si déjà traitée, si chevauchement, ou si un manager a corrigé le pointage depuis la demande. Personne ne valide sa propre demande (`403`). |
+| `PATCH /corrections/:id` | manager de la personne | `{ status: 'approved'\|'rejected', reviewComment? }` → `Correction`. `409` si déjà traitée, si chevauchement, ou si un manager a corrigé ou confirmé le pointage depuis la demande. Personne ne valide sa propre demande (`403`). |
 
 ## Rapports
 
