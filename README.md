@@ -99,6 +99,8 @@ git remote -v   # origin doit apparaître en fetch (org) et en push (org + miroi
 
 ## Production
 
+L'application est déployée sur Railway, en version dev et production : voir [docs/deployment.md](docs/deployment.md). La procédure ci-dessous sert à l'héberger soi-même avec Docker Compose.
+
 ```bash
 cp .env.example .env   # IMAGE_TAG, SITE_ADDRESS, DATABASE_URL (Neon `production`), secret et URL Better Auth
 docker compose -f docker-compose.prod.yml pull

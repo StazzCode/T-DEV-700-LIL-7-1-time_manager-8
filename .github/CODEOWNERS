@@ -5,6 +5,7 @@
 # DevOps
 /.github/            @StazzCode
 /proxy/              @StazzCode
+/.railway/           @StazzCode
 /docker-compose*.yml @StazzCode
 Dockerfile           @StazzCode
 Caddyfile            @StazzCode
