@@ -885,6 +885,13 @@
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
+              },
+              "verified": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -942,6 +949,9 @@
                 },
                 "userId": {
                   "column": "userId"
+                },
+                "verified": {
+                  "column": "verified"
                 }
               },
               "namespaceId": "public",
@@ -2036,6 +2046,11 @@
                   "expression": "\"source\" IN ('web', 'mobile', 'device', 'correction')",
                   "name": "TimeEntry_source_check_e2b15523",
                   "prefix": "TimeEntry_source_check"
+                },
+                {
+                  "expression": "\"clockOut\" IS NULL OR \"clockOut\" > \"clockIn\"",
+                  "name": "time_entries_order_824e41f0",
+                  "prefix": "time_entries_order"
                 }
               ],
               "columns": {
@@ -2091,6 +2106,15 @@
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
+                },
+                "verified": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -2114,11 +2138,21 @@
               "indexes": [
                 {
                   "columns": [
+                    "userId",
+                    "clockIn"
+                  ],
+                  "name": "TimeEntry_userId_clockIn_idx_5be8fbd4",
+                  "prefix": "TimeEntry_userId_clockIn_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "userId"
                   ],
-                  "name": "TimeEntry_userId_idx_a489d58a",
-                  "prefix": "TimeEntry_userId_idx",
-                  "unique": false
+                  "name": "one_open_entry_per_user_c944e734",
+                  "prefix": "one_open_entry_per_user",
+                  "unique": true,
+                  "where": "(\"clockOut\" IS NULL)"
                 }
               ],
               "primaryKey": {
@@ -2417,7 +2451,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "035a7af74e63d9fdf0f1e48dd6cccbeb7f9b81e0935b76d37743f46dbe111898"
+    "storageHash": "5e6a0a9ce3e359fe0c5ca4efdc624da04dd9f888373854c5fd99aaae47a8e8de"
   },
   "execution": {
     "executionHash": "193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58",

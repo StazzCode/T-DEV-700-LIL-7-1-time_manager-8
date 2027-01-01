@@ -1,11 +1,12 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class PaginationQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(100_000)
   page: number = 1;
 
   @IsOptional()
@@ -14,8 +15,9 @@ export class PaginationQueryDto {
   @Min(1)
   @Max(100)
   pageSize: number = 20;
+}
 
-  @IsOptional()
-  @IsString()
-  q?: string;
+export interface Page<T> {
+  data: T[];
+  meta: { page: number; pageSize: number; total: number };
 }

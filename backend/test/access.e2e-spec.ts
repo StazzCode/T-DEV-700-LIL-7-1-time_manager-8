@@ -1,123 +1,72 @@
 import { randomUUID } from 'node:crypto';
-import { Test } from '@nestjs/testing';
-import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
-import { hashPassword } from 'better-auth/crypto';
-import { AppModule } from '../src/app.module.js';
-import { db } from '../src/prisma/db.js';
+import { startApp, type Person, type TestApp } from './helpers.js';
 
 type Method = 'get' | 'post' | 'patch' | 'delete';
 
+const ID = randomUUID();
 const READ: [Method, string][] = [
   ['get', '/users'],
-  ['get', '/users/some-id'],
+  ['get', `/users/${ID}`],
   ['get', '/teams'],
-  ['get', '/teams/some-id'],
+  ['get', `/teams/${ID}`],
 ];
-const MANAGER_ONLY: [Method, string, object?][] = [
-  [
-    'post',
-    '/users',
-    { email: 'new@trinity-market.example', firstName: 'Ada', lastName: 'Test' },
-  ],
-  ['patch', '/users/some-id', { firstName: 'Ada' }],
-  ['delete', '/users/some-id'],
-  ['post', '/teams', { name: 'E2E', managerId: 'some-id' }],
-  ['patch', '/teams/some-id', { name: 'E2E' }],
-  ['delete', '/teams/some-id'],
-  ['post', '/teams/some-id/members', { userId: 'some-id' }],
-  ['delete', '/teams/some-id/members/some-id'],
+const MANAGER_ONLY: [Method, string][] = [
+  ['post', '/users'],
+  ['patch', `/users/${ID}`],
+  ['delete', `/users/${ID}`],
+  ['post', `/users/${ID}/reset-password`],
+  ['post', '/teams'],
+  ['patch', `/teams/${ID}`],
+  ['delete', `/teams/${ID}`],
+  ['post', `/teams/${ID}/members`],
+  ['delete', `/teams/${ID}/members/${ID}`],
 ];
 
 // Who can reach which route: session required everywhere, writes for managers only.
+// What each route does once reached is covered by the spec of its module.
 describe('access control (e2e)', () => {
-  const password = 'e2e-password-123';
-  const userIds: string[] = [];
-  let app: INestApplication;
-  let employee: string[];
-  let manager: string[];
-
-  const call = (method: Method, path: string, cookie: string[] = []) =>
-    request(app.getHttpServer())
-      [method](`/api/v1${path}`)
-      .set('Cookie', cookie);
-
-  async function signInAs(role: 'employee' | 'manager') {
-    const email = `e2e.${randomUUID()}@trinity-market.example`;
-    const { id } = await db.orm.public.User.create({
-      email,
-      emailVerified: true,
-      name: 'E2E Test',
-      firstName: 'E2E',
-      lastName: 'Test',
-      role,
-    });
-    userIds.push(id);
-    await db.orm.public.Account.create({
-      id: randomUUID(),
-      userId: id,
-      accountId: id,
-      providerId: 'credential',
-      password: await hashPassword(password),
-      updatedAt: new Date().toISOString(),
-    });
-    const res = await call('post', '/auth/sign-in/email')
-      .send({ email, password })
-      .expect(200);
-    return res.get('Set-Cookie')!;
-  }
+  let t: TestApp;
+  let employee: Person;
+  let manager: Person;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication({ bodyParser: false });
-    app.setGlobalPrefix('api/v1');
-    await app.init();
-    employee = await signInAs('employee');
-    manager = await signInAs('manager');
+    t = await startApp();
+    employee = await t.person('employee');
+    manager = await t.person('manager');
   });
-
-  afterAll(async () => {
-    for (const id of userIds) {
-      await db.orm.public.User.where({ id }).deleteAndCount();
-    }
-    await app?.close();
-    await db.close();
-  });
+  afterAll(() => t?.stop());
 
   it('refuses public sign-up', async () => {
-    const res = await call('post', '/auth/sign-up/email').send({
-      email: `e2e.${randomUUID()}@trinity-market.example`,
-      password,
-      name: 'Intruder',
-    });
-    expect(res.status).toBe(400);
+    await t
+      .call('post', '/auth/sign-up/email')
+      .send({
+        email: `e2e.${randomUUID()}@trinity-market.example`,
+        password: 'e2e-password-123',
+        name: 'Intruder',
+      })
+      .expect(400);
   });
 
   it.each([...READ, ...MANAGER_ONLY])(
     'anonymous: %s %s is 401',
     async (method, path) => {
-      await call(method, path).expect(401);
+      await t.call(method, path).expect(401);
     },
   );
 
-  it.each(READ)('employee: %s %s is 200', async (method, path) => {
-    await call(method, path, employee).expect(200);
+  it.each(['/users', '/teams'])('employee: get %s is 200', async (path) => {
+    await t.call('get', path, employee).expect(200);
+  });
+
+  it.each(MANAGER_ONLY)('employee: %s %s is 403', async (method, path) => {
+    await t.call(method, path, employee).expect(403);
   });
 
   it.each(MANAGER_ONLY)(
-    'employee: %s %s is 403',
-    async (method, path, body) => {
-      await call(method, path, employee).send(body).expect(403);
-    },
-  );
-
-  it.each(MANAGER_ONLY)(
-    'manager: %s %s is allowed',
-    async (method, path, body) => {
-      const res = await call(method, path, manager).send(body);
-      expect(res.status).toBe(method === 'post' ? 201 : 200);
+    'manager: %s %s passes the role check',
+    async (method, path) => {
+      const { status } = await t.call(method, path, manager).send({});
+      expect([400, 404]).toContain(status);
     },
   );
 });

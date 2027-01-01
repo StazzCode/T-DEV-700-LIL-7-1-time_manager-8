@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'035a7af74e63d9fdf0f1e48dd6cccbeb7f9b81e0935b76d37743f46dbe111898'>;
+  StorageHashBase<'5e6a0a9ce3e359fe0c5ca4efdc624da04dd9f888373854c5fd99aaae47a8e8de'>;
 export type ExecutionHash =
   ExecutionHashBase<'193e5c94294232eda6c9efa7ac167a340260b13a3ba703e22607b1b627e83c58'>;
 export type ProfileHash =
@@ -319,6 +319,7 @@ export type FieldOutputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -426,6 +427,7 @@ export type FieldInputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -533,6 +535,7 @@ export type StorageColumnTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
+      readonly verified: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['output'] | null;
@@ -640,6 +643,7 @@ export type StorageColumnInputTypes = {
       readonly source: 'web' | 'mobile' | 'device' | 'correction';
       readonly updatedAt: CodecTypes['pg/timestamptz-string@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
+      readonly verified: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly activatedAt: CodecTypes['pg/timestamptz-string@1']['input'] | null;
@@ -763,6 +767,7 @@ export namespace Models {
     source: 'web' | 'mobile' | 'device' | 'correction';
     updatedAt: CodecTypes['pg/timestamptz-string@1']['output'];
     userId: CodecTypes['pg/text@1']['output'];
+    verified: CodecTypes['pg/bool@1']['output'];
     correctionRequests: public_CorrectionRequest[];
     user: public_User;
     readonly [RelationKeys]?: 'correctionRequests' | 'user';
@@ -1377,15 +1382,31 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly verified: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'TimeEntry_userId_idx_a489d58a';
-                  readonly prefix: 'TimeEntry_userId_idx';
-                  readonly columns: readonly ['userId'];
+                  readonly name: 'TimeEntry_userId_clockIn_idx_5be8fbd4';
+                  readonly prefix: 'TimeEntry_userId_clockIn_idx';
+                  readonly columns: readonly ['userId', 'clockIn'];
                   readonly unique: false;
+                },
+                {
+                  readonly name: 'one_open_entry_per_user_c944e734';
+                  readonly prefix: 'one_open_entry_per_user';
+                  readonly columns: readonly ['userId'];
+                  readonly where: '("clockOut" IS NULL)';
+                  readonly unique: true;
                 },
               ];
               foreignKeys: readonly [
@@ -2155,6 +2176,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly verified: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
             };
             readonly relations: {
               readonly correctionRequests: {
@@ -2189,6 +2214,7 @@ type ContractBase = Omit<
                 readonly source: { readonly column: 'source' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+                readonly verified: { readonly column: 'verified' };
               };
             };
           };

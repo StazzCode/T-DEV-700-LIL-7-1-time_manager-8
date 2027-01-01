@@ -15,6 +15,8 @@ export interface ComplianceAlert {
   minutes: number;
 }
 
+export const COMPANY_TZ = 'Europe/Paris';
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -56,6 +58,27 @@ function localParts(instant: Date, timeZone: string) {
 
 export function localDate(instant: Date, timeZone: string): string {
   return localParts(instant, timeZone).date;
+}
+
+// Midnight of a local day, as an instant.
+export function dayStart(date: string, timeZone: string): Date {
+  const midnightUtc = Date.parse(`${date}T00:00:00Z`);
+  const offset = (instant: number) => {
+    const local = localParts(new Date(instant), timeZone);
+    return (
+      Date.parse(`${local.date}T00:00:00Z`) +
+      local.secondsOfDay * 1000 -
+      instant
+    );
+  };
+  // The offset is read again at the result: it differs on the days clocks change.
+  return new Date(midnightUtc - offset(midnightUtc - offset(midnightUtc)));
+}
+
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY)
+    .toISOString()
+    .slice(0, 10);
 }
 
 export function isoWeekday(date: string): number {
