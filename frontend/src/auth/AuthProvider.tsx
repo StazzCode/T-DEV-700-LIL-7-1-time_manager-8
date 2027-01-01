@@ -77,9 +77,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apply(null)
   }, [apply])
 
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const result = await authClient.changePassword({
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
+    })
+    if (result.error) {
+      throw new AuthError(result.error.status ?? 0, result.error.message ?? 'Changement refusé')
+    }
+  }, [])
+
   const value = useMemo<AuthValue>(
-    () => ({ user, role, status, login, logout }),
-    [user, role, status, login, logout],
+    () => ({ user, role, status, login, logout, changePassword }),
+    [user, role, status, login, logout, changePassword],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

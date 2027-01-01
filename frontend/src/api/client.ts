@@ -1,17 +1,23 @@
-import type { ProblemDetails } from './types'
+import type { ApiProblem } from './types'
 
 // Le backend NestJS monte toutes ses routes sous `/api/v1` (app.setGlobalPrefix('api/v1') dans main.ts).
 // C'est le seul endroit où ce préfixe est écrit : le client d'auth en dérive le sien.
 export const API_BASE = '/api/v1'
 
+function readableMessage(status: number, problem: ApiProblem | null): string {
+  if (typeof problem?.message === 'string' && status < 500) return problem.message
+  if (status === 400) return 'Certaines valeurs sont invalides. Vérifiez votre saisie.'
+  return 'Le service ne répond pas correctement. Réessayez dans un instant.'
+}
+
 export class ApiError extends Error {
   status: number
-  problem: ProblemDetails | null
+  problem: ApiProblem | null
   /** Secondes à attendre avant de réessayer (en-tête Retry-After), si fourni. */
   retryAfter: number | null
 
-  constructor(status: number, problem: ProblemDetails | null, retryAfter: number | null) {
-    super(problem?.detail ?? problem?.message ?? problem?.title ?? `Erreur ${status}`)
+  constructor(status: number, problem: ApiProblem | null, retryAfter: number | null) {
+    super(readableMessage(status, problem))
     this.status = status
     this.problem = problem
     this.retryAfter = retryAfter
@@ -31,7 +37,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
-  const problem = (await res.json().catch(() => null)) as ProblemDetails | null
+  const problem = (await res.json().catch(() => null)) as ApiProblem | null
   const retryAfter = Number(res.headers.get('Retry-After'))
   return new ApiError(res.status, problem, retryAfter > 0 ? retryAfter : null)
 }

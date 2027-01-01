@@ -49,12 +49,21 @@ describe('api()', () => {
 
   it("expose le statut et le délai Retry-After d'une erreur", async () => {
     fetchMock.mockResolvedValue(
-      json({ title: 'Trop de tentatives', status: 429 }, 429, { 'Retry-After': '900' }),
+      json({ message: 'Trop de tentatives', statusCode: 429 }, 429, { 'Retry-After': '900' }),
     )
 
     const error = await api('/x').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 429, retryAfter: 900, message: 'Trop de tentatives' })
+  })
+
+  it.each([
+    [400, { message: ['firstName should not be empty'] }, /valeurs sont invalides/],
+    [500, { message: 'Internal server error' }, /ne répond pas correctement/],
+    [502, null, /ne répond pas correctement/],
+  ])("n'affiche jamais un message technique (%i)", async (status, body, expected) => {
+    fetchMock.mockResolvedValue(json(body, status))
+    await expect(api('/x')).rejects.toThrow(expected)
   })
 
   it('envoie le corps en JSON et accepte une réponse sans contenu (204)', async () => {

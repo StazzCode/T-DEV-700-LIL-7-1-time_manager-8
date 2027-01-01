@@ -27,7 +27,9 @@ export function Layout() {
               <NavLink to="/history">Historique</NavLink>
               {role === 'manager' && <NavLink to="/users">Utilisateurs</NavLink>}
             </nav>
-            <span className="user">{user.name}</span>
+            <NavLink to="/account" className="user" aria-label={`Mon compte, ${user.name}`}>
+              {user.name}
+            </NavLink>
             <button type="button" className="btn btn--secondary" onClick={onLogout}>
               Se déconnecter
             </button>

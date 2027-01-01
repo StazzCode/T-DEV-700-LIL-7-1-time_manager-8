@@ -25,6 +25,8 @@ export interface AuthValue {
   status: 'loading' | 'ready'
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  /** Change le mot de passe et ferme les autres sessions. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthValue | null>(null)
