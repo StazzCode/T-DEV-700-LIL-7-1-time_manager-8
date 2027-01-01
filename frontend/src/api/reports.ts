@@ -48,7 +48,8 @@ export interface TeamReport {
   from: string
   to: string
   totalMinutes: number
-  averageDailyMinutes: number
+  /** Nul quand la période ne contient aucun jour ouvré. */
+  averageDailyMinutes: number | null
   averageWeeklyMinutes: number
   daily: DailyTotal[]
   punctuality: Punctuality

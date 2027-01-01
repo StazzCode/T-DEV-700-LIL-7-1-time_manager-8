@@ -115,7 +115,7 @@ export function ReviewPage() {
                     </div>
                     <dl className="facts">
                       <div>
-                        <dt>Pointage actuel</dt>
+                        <dt>Pointage d’origine</dt>
                         <dd>
                           {item.currentClockIn ? formatRange(item.currentClockIn, item.currentClockOut) : 'Oublié'}
                         </dd>
