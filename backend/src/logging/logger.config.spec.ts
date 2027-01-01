@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { LoggerModule } from 'nestjs-pino';
+import { Logger, LoggerModule } from 'nestjs-pino';
 import type { Request, Response } from 'express';
 import request from 'supertest';
 import { authRequestLogger, httpLoggerOptions } from './logger.config.js';
@@ -24,6 +24,13 @@ class ProbeController {
   @Get('broken')
   broken() {
     throw new InternalServerErrorException();
+  }
+  @Get('duplicate')
+  duplicate() {
+    throw Object.assign(new Error('duplicate key'), {
+      code: '23505',
+      detail: 'Key (email)=(ada@example.com) already exists.',
+    });
   }
 }
 
@@ -44,6 +51,10 @@ describe('HTTP logs', () => {
     app.use('/auth', (req: Request, res: Response) =>
       logAuth(req, res, () => void res.end()),
     );
+    app.use('/auth-down', (req: Request, res: Response) =>
+      logAuth(req, res, () => Promise.reject(new Error('database down'))),
+    );
+    app.useLogger(app.get(Logger));
     await app.init();
   });
 
@@ -91,6 +102,17 @@ describe('HTTP logs', () => {
   it('logs the routes answered by Better Auth, once', async () => {
     await request(app.getHttpServer()).get('/auth').expect(200);
     expect(only()).toMatchObject({ res: { statusCode: 200 } });
+  });
+
+  it('answers 500 when Better Auth fails, without an unhandled rejection', async () => {
+    await request(app.getHttpServer()).get('/auth-down').expect(500);
+    expect(lines.some((line) => line.includes('database down'))).toBe(true);
+  });
+
+  it('keeps the row values of database errors out of the logs', async () => {
+    await request(app.getHttpServer()).get('/duplicate').expect(500);
+    expect(lines.join()).toContain('23505');
+    expect(lines.join()).not.toContain('ada@example.com');
   });
 
   it.each([

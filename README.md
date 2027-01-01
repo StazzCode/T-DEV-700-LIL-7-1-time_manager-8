@@ -78,8 +78,9 @@ Tous les conteneurs écrivent sur la sortie standard, avec une rotation à 3 fic
 | Développement | Lignes lisibles (`pino-pretty`) |
 | Production (`NODE_ENV=production`) | Une ligne JSON par événement : `level`, `time`, `message`, `context` |
 
-- Chaque requête HTTP, connexion comprise, donne une ligne avec son identifiant, sa méthode, son chemin, son statut et sa durée. Niveau `info`, `warn` pour un 4xx, `error` pour un 5xx.
-- Ni cookie, ni en-tête, ni corps, ni paramètre d'URL ne sont écrits : ils peuvent contenir des secrets ou des données personnelles.
+- Chaque requête sous `/api/v1`, connexion comprise, donne une ligne avec son identifiant, sa méthode, son chemin, son statut et sa durée. Niveau `info`, `warn` pour un 4xx, `error` pour un 5xx. Une erreur inattendue ajoute une ligne avec sa pile d'appels.
+- Ni cookie, ni en-tête, ni corps, ni paramètre d'URL ne sont écrits : ils peuvent contenir des secrets ou des données personnelles. Le détail des erreurs PostgreSQL est retiré pour la même raison.
+- Exception : sur une panne de la base, Better Auth écrit aussi l'erreur en texte brut, en plus de la ligne JSON.
 - `LOG_LEVEL` change le niveau (`debug`, `info`, `warn`, `error`, `silent`), `info` par défaut.
 - Dans un service, utiliser le `Logger` de `@nestjs/common` : `private readonly logger = new Logger(MonService.name)`.
 
