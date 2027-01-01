@@ -74,4 +74,4 @@ Un module NestJS par domaine :
 | `src/reports/` | Résumés, moyennes, KPI |
 | `src/reports/calc/` | Calculs purs, sans base ([business-rules.md](business-rules.md)) |
 
-La documentation des routes est générée par Swagger depuis le code.
+Les routes, leurs entrées et leurs sorties sont décrites dans [api.md](api.md).
