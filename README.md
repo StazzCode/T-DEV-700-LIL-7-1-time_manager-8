@@ -69,6 +69,24 @@ docker compose exec backend npm run test:e2e
 docker compose exec backend npm run test:cov   # unitaires + e2e, seuils : 80 % lignes, 70 % branches
 ```
 
+## Logs
+
+Tous les conteneurs écrivent sur la sortie standard, avec une rotation à 3 fichiers de 10 Mo par conteneur, en dev comme en production.
+
+| Environnement | Format des logs du backend |
+| --- | --- |
+| Développement | Lignes lisibles (`pino-pretty`) |
+| Production (`NODE_ENV=production`) | Une ligne JSON par événement : `level`, `time`, `message`, `context` |
+
+- Chaque requête HTTP, connexion comprise, donne une ligne avec son identifiant, sa méthode, son chemin, son statut et sa durée. Niveau `info`, `warn` pour un 4xx, `error` pour un 5xx.
+- Ni cookie, ni en-tête, ni corps, ni paramètre d'URL ne sont écrits : ils peuvent contenir des secrets ou des données personnelles.
+- `LOG_LEVEL` change le niveau (`debug`, `info`, `warn`, `error`, `silent`), `info` par défaut.
+- Dans un service, utiliser le `Logger` de `@nestjs/common` : `private readonly logger = new Logger(MonService.name)`.
+
+```bash
+docker compose -f docker-compose.prod.yml logs --no-log-prefix backend | jq -R 'fromjson? | select(.level == "error")'
+```
+
 ## Commits
 
 Format `<type>(scope): message` (ou `type(scope): message`), vérifié par commitlint en local et en CI. Pour activer le hook, une seule fois à la racine : `npm ci`.
