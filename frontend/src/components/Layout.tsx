@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Suspense, useRef, useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { useFocusOnNavigation } from '../lib/useFocusOnNavigation'
 import { useMediaQuery } from '../lib/useMediaQuery'
@@ -21,27 +21,32 @@ const MANAGER_LINKS = [
 export function Layout() {
   const { user, role, logout } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const main = useRef<HTMLElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   // Même seuil que dans app.css : en dessous, les liens passent dans un menu.
   const wide = useMediaQuery('(min-width: 56rem)', true)
+  const [logoutFailed, setLogoutFailed] = useState(false)
+  useFocusOnNavigation()
 
-  // Le menu se ferme avant que le focus parte sur la nouvelle page.
-  useEffect(() => {
-    if (menu.current?.hasAttribute('popover')) menu.current.hidePopover()
-  }, [pathname])
-  useFocusOnNavigation(main)
+  // À chaque clic dans le menu, même sur le lien de la page déjà ouverte.
+  function closeMenu() {
+    if (!wide) menu.current?.hidePopover()
+  }
 
   async function onLogout() {
-    await logout()
-    navigate('/login')
+    closeMenu()
+    setLogoutFailed(false)
+    try {
+      await logout()
+      navigate('/login')
+    } catch {
+      setLogoutFailed(true)
+    }
   }
 
   const links = role === 'manager' ? [...EMPLOYEE_LINKS, ...MANAGER_LINKS] : EMPLOYEE_LINKS
   const account = user && (
     <>
-      <NavLink to="/account" className="user" aria-label={`Mon compte, ${user.name}`}>
+      <NavLink to="/account" className="user" aria-label={`Mon compte, ${user.name}`} onClick={closeMenu}>
         {user.name}
       </NavLink>
       <button type="button" className="btn btn--secondary" onClick={onLogout}>
@@ -69,7 +74,7 @@ export function Layout() {
                 <ul>
                   {links.map(({ to, label }) => (
                     <li key={to}>
-                      <NavLink to={to} end={to === '/'}>
+                      <NavLink to={to} end={to === '/'} onClick={closeMenu}>
                         {label}
                       </NavLink>
                     </li>
@@ -82,7 +87,12 @@ export function Layout() {
           </>
         )}
       </header>
-      <main id="main" ref={main} tabIndex={-1} className="app-main">
+      <main id="main" tabIndex={-1} className="app-main">
+        {logoutFailed && user && (
+          <p role="alert" className="alert">
+            Déconnexion impossible : votre session est toujours ouverte. Réessayez.
+          </p>
+        )}
         <Suspense fallback={<output>Chargement…</output>}>
           <Outlet />
         </Suspense>

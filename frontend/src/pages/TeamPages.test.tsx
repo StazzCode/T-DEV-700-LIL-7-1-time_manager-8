@@ -109,10 +109,12 @@ describe('TeamPage', () => {
     })
     show()
     const user = userEvent.setup()
+    await user.selectOptions(await screen.findByLabelText('Période'), 'Semaine dernière')
     await user.click(await screen.findByRole('button', { name: 'Retirer Léa Moreau de l’équipe' }))
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
     await user.click(screen.getByRole('button', { name: 'Retirer' }))
     expect(await screen.findByText(/ne fait plus partie/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Période')).toHaveDisplayValue('Semaine dernière')
   })
 
   it('modifie le nom et la description', async () => {

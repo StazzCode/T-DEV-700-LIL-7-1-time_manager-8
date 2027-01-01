@@ -11,7 +11,7 @@ const schema = z.object({
   firstName: z.string().trim().min(1, 'Saisissez le prénom.').max(100, '100 caractères au maximum.'),
   lastName: z.string().trim().min(1, 'Saisissez le nom.').max(100, '100 caractères au maximum.'),
   email: z.email('Saisissez un email valide.'),
-  phone: z.string().trim(),
+  phone: z.string().trim().max(30, '30 caractères au maximum.'),
   role: z.enum(['employee', 'manager']),
   weeklyHours: z
     .number('Saisissez un nombre d’heures.')

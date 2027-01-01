@@ -93,6 +93,13 @@ describe('Layout', () => {
     expect(HTMLElement.prototype.hidePopover).toHaveBeenCalled()
   })
 
+  it('ferme aussi le menu sur le lien de la page déjà ouverte', async () => {
+    setNarrow()
+    renderLayout()
+    await userEvent.setup().click(within(document.getElementById('menu')!).getByText('Tableau de bord'))
+    expect(HTMLElement.prototype.hidePopover).toHaveBeenCalled()
+  })
+
   it('déconnecte puis revient à la connexion', async () => {
     renderLayout()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Se déconnecter' }))

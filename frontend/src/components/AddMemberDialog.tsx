@@ -38,9 +38,14 @@ export function AddMemberDialog({ team, onAdded, onClose }: Props) {
           onChange={(e) => setSearch(e.target.value)}
         />
         <ResourceView resource={users} label="les personnes">
-          {({ data }) => {
+          {({ data, meta }) => {
             const available = data.filter((u) => !taken.has(u.id))
-            return available.length === 0 ? (
+            const more = meta.total > data.length && (
+              <p className="lead">
+                {data.length} personnes sur {meta.total} sont affichées. Précisez la recherche pour trouver les autres.
+              </p>
+            )
+            const list = available.length === 0 ? (
               <p>Aucune personne à ajouter pour cette recherche.</p>
             ) : (
               <ul className="picker">
@@ -64,6 +69,12 @@ export function AddMemberDialog({ team, onAdded, onClose }: Props) {
                   </li>
                 ))}
               </ul>
+            )
+            return (
+              <>
+                {list}
+                {more}
+              </>
             )
           }}
         </ResourceView>

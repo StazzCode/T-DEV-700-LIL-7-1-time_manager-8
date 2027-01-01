@@ -183,6 +183,8 @@
 
 .field input,
 .field select {
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--tap-target);
   padding: 0 var(--space-3);
   border: 2px solid var(--color-border);
@@ -675,8 +677,9 @@ h1:has(+ .lead) {
   margin-bottom: var(--space-1);
 }
 
+/* Vide, il ne prend pas de place mais reste connu des lecteurs d'écran, qui annonceront le message. */
 .page-message:empty {
-  display: none;
+  position: absolute;
 }
 
 .resource {
@@ -798,6 +801,7 @@ h1:has(+ .lead) {
 /* ---------- Tableaux : empilés en fiches quand la place manque ---------- */
 .table {
   width: 100%;
+  overflow-wrap: normal;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
@@ -818,7 +822,7 @@ h1:has(+ .lead) {
   font-weight: 500;
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 44rem) {
   .table,
   .table tbody,
   .table tr,
@@ -1055,6 +1059,11 @@ search.filters .field {
 }
 
 /* ---------- Accessibilité ---------- */
+/* Un email ou un nom long passe à la ligne au lieu d'élargir la page (320 px de large, ou zoom à 400 %). */
+.app-main {
+  overflow-wrap: anywhere;
+}
+
 /* Liens des tableaux : une cible d'au moins 24 px de haut, sans grandir les lignes. */
 .table a {
   display: inline-block;

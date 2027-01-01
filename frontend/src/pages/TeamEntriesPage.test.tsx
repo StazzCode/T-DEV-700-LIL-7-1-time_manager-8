@@ -16,13 +16,21 @@ const entry: TeamEntry = {
   verified: false,
   user: person('Léa', 'Moreau'),
 }
-const team = { id: 't1', name: 'Opérations' }
+const team = { id: 't1', name: 'Opérations', manager: person('Karim', 'Benali', 'manager') }
 
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 describe('TeamEntriesPage', () => {
+  it('ne propose que les équipes dirigées par le manager connecté', async () => {
+    const other = { id: 't2', name: 'Commerce', manager: person('Claire', 'Martin', 'manager') }
+    mockApi({ 'GET /teams': pageOf([team, other]), 'GET /time-entries': pageOf([entry]) })
+    renderAsManager(<TeamEntriesPage />)
+    expect(await screen.findByRole('option', { name: 'Opérations' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Commerce' })).not.toBeInTheDocument()
+  })
+
   it('corrige un pointage avec un motif et recharge la liste', async () => {
     const calls = mockApi({
       'GET /teams': pageOf([team]),
@@ -39,7 +47,7 @@ describe('TeamEntriesPage', () => {
 
     expect(await screen.findByText('Pointage corrigé.')).toBeInTheDocument()
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
-      clockIn: '2026-12-14T08:00:00.000Z',
+      clockIn: '2026-12-14T08:00:00Z',
       clockOut: '2026-12-14T16:30:00.000Z',
       reason: 'Oubli',
     })
