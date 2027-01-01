@@ -26,8 +26,11 @@ export interface UserReport {
   to: string
   totalMinutes: number
   daily: DailyTotal[]
-  /** `complete: false` : semaine en cours, son écart n'est pas encore significatif. */
-  weekly: { week: string; minutes: number; contractGapMinutes: number; complete: boolean }[]
+  /**
+   * `complete: false` : semaine en cours, son écart n'est pas encore significatif.
+   * `contractGapMinutes` est nul pour une semaine d'avant l'arrivée de la personne.
+   */
+  weekly: { week: string; minutes: number; contractGapMinutes: number | null; complete: boolean }[]
   punctuality: Punctuality
   alerts: ComplianceAlert[]
   suspiciousCount: number
@@ -48,7 +51,8 @@ export interface TeamReport {
   from: string
   to: string
   totalMinutes: number
-  averageDailyMinutes: number
+  /** Nul quand la période ne contient aucun jour ouvré. */
+  averageDailyMinutes: number | null
   averageWeeklyMinutes: number
   daily: DailyTotal[]
   punctuality: Punctuality
