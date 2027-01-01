@@ -21,7 +21,7 @@ export function PasswordDialog({ name, password, onClose }: Props) {
   }
 
   return (
-    <Dialog title={`Mot de passe provisoire de ${name}`} onClose={onClose}>
+    <Dialog title={`Mot de passe provisoire de ${name}`} onClose={onClose} dismissible={false}>
       <p>
         Transmettez-le en personne. Il ne sera plus affiché après la fermeture de cette fenêtre. {name} pourra le
         changer dans « Mon compte ».

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ApiError } from '../api/client'
 import { listCorrections, reviewCorrection, type Correction, type CorrectionStatus } from '../api/corrections'
 import { Dialog } from '../components/Dialog'
 import { Field } from '../components/Field'
@@ -20,9 +21,11 @@ interface ReviewProps {
   status: 'approved' | 'rejected'
   onClose: () => void
   onDone: () => void
+  /** La demande a changé entre-temps (409) : la liste est à relire, la fenêtre garde l'explication. */
+  onConflict: () => void
 }
 
-function ReviewDialog({ correction, status, onClose, onDone }: ReviewProps) {
+function ReviewDialog({ correction, status, onClose, onDone, onConflict }: ReviewProps) {
   const [comment, setComment] = useState('')
   const { pending, error, run } = useAction()
   const approving = status === 'approved'
@@ -43,7 +46,12 @@ function ReviewDialog({ correction, status, onClose, onDone }: ReviewProps) {
         onSubmit={async (event) => {
           event.preventDefault()
           const reviewComment = comment.trim()
-          const ok = await run(() => reviewCorrection(correction.id, { status, ...(reviewComment && { reviewComment }) }))
+          const ok = await run(() =>
+            reviewCorrection(correction.id, { status, ...(reviewComment && { reviewComment }) }).catch((cause) => {
+              if (cause instanceof ApiError && cause.status === 409) onConflict()
+              throw cause
+            }),
+          )
           if (ok) onDone()
         }}
       >
@@ -168,6 +176,7 @@ export function ReviewPage() {
         <ReviewDialog
           {...reviewing}
           onClose={() => setReviewing(null)}
+          onConflict={resource.reload}
           onDone={() => {
             setMessage(reviewing.status === 'approved' ? 'Demande acceptée.' : 'Demande refusée.')
             setReviewing(null)

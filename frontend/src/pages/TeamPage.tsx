@@ -66,8 +66,8 @@ export function TeamPage() {
 
               {mine ? (
                 <TeamReport
-                  key={changes}
                   teamId={team.id}
+                  refreshKey={changes}
                   onRemove={(member) => setOpen({ kind: 'remove', member })}
                 />
               ) : (

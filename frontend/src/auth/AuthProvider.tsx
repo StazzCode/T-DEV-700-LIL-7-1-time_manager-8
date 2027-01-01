@@ -25,6 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<RoleName>('employee')
   const [status, setStatus] = useState<AuthValue['status']>('loading')
 
+  const [signedOut, setSignedOut] = useState(false)
+
   const apply = useCallback((raw: RawUser | null) => {
     if (!raw) {
       setUser(null)
@@ -67,13 +69,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.error || !result.data?.user) {
         throw new AuthError(result.error?.status ?? 0, result.error?.message ?? 'Connexion refusée')
       }
+      setSignedOut(false)
       apply(result.data.user)
     },
     [apply],
   )
 
   const logout = useCallback(async () => {
-    await authClient.signOut().catch(() => undefined)
+    // Le cookie n'est effacé que par le serveur : sans sa réponse, recharger la page rouvrirait la session.
+    const { error } = await authClient.signOut()
+    if (error && error.status !== 401) {
+      throw new AuthError(error.status ?? 0, error.message ?? 'Déconnexion refusée')
+    }
+    setSignedOut(true)
     apply(null)
   }, [apply])
 
@@ -89,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthValue>(
-    () => ({ user, role, status, login, logout, changePassword }),
-    [user, role, status, login, logout, changePassword],
+    () => ({ user, role, status, signedOut, login, logout, changePassword }),
+    [user, role, status, signedOut, login, logout, changePassword],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

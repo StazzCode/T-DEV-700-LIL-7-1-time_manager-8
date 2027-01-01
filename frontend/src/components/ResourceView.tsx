@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { focusTitle } from '../lib/focusTitle'
 import type { Resource } from '../lib/useResource'
 
 interface Props<T> {
@@ -11,9 +12,24 @@ interface Props<T> {
 /** Chargement, erreur avec nouvel essai, puis contenu. Un rechargement garde l'ancien contenu, estompé. */
 export function ResourceView<T>({ resource, label, children }: Props<T>) {
   const { data, error, loading, reload } = resource
+  const focused = useRef<Element | null>(null)
+
+  // Une ligne retirée emporte le bouton qui avait le focus : on le rend au titre, sans quoi il retombe en haut de page.
+  useEffect(() => {
+    if (!focused.current || focused.current.isConnected) return
+    focused.current = null
+    if (document.activeElement === document.body) focusTitle()
+  })
+
   if (data !== null) {
     return (
-      <div className="resource" aria-busy={loading}>
+      <div
+        className="resource"
+        aria-busy={loading}
+        onFocus={(event) => {
+          focused.current = event.target
+        }}
+      >
         {children(data)}
       </div>
     )

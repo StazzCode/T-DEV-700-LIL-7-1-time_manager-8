@@ -6,11 +6,11 @@ import { useAuth } from './useAuth'
 // Ces gardes ne servent qu'au confort : le backend revérifie chaque requête.
 
 export function RequireAuth() {
-  const { user, status } = useAuth()
+  const { user, status, signedOut } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') return <output>Chargement…</output>
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) return <Navigate to="/login" replace state={signedOut ? null : { from: location.pathname }} />
   return <Outlet />
 }
 
