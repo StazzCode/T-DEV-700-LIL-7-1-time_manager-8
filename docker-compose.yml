@@ -1,5 +1,12 @@
+# Rotation : au plus 30 Mo de logs par conteneur, comme en production.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
 services:
   proxy:
+    <<: *logging
     image: caddy:2-alpine
     ports: ["8080:8080"]
     volumes:
@@ -7,6 +14,7 @@ services:
     depends_on: [backend, frontend]
 
   backend:
+    <<: *logging
     build:
       context: ./backend
       target: dev
@@ -29,6 +37,7 @@ services:
       db: { condition: service_healthy }
 
   frontend:
+    <<: *logging
     build:
       context: ./frontend
       target: dev
@@ -38,6 +47,7 @@ services:
 
   # Identifiants de dev : la base n'est joignable que depuis le réseau interne.
   db:
+    <<: *logging
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: timemanager
