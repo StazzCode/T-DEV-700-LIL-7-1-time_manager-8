@@ -110,7 +110,7 @@ Le serveur n'a besoin que de `docker-compose.prod.yml`, `proxy/Caddyfile.prod` e
 | Déclencheur sur le miroir | Tag des images |
 | --- | --- |
 | Push sur `main` | SHA complet du commit |
-| Tag Git `v1.2.3` | `v1.2.3` |
+| Tag Git `v1.2.3`, posé sur un commit de `main` | `v1.2.3` |
 
 - **Revenir en arrière** : remettre l'ancien `IMAGE_TAG`, puis `pull` et `up -d`. Le schéma de la base, lui, ne revient pas en arrière.
 - **Accès aux images** : un paquet GHCR est privé à sa création. Le passer en public (Package settings), ou lancer `docker login ghcr.io` sur le serveur avec un jeton limité à `read:packages`.
